@@ -206,29 +206,35 @@ export default function BrokerEnquiriesScreen() {
 
                 <View style={styles.cardFooter}>
                   {s === "new" ? (
-                    <View style={styles.actionButtonsRow}>
-                      <TouchableOpacity
-                        activeOpacity={0.8}
-                        onPress={(e) => { e.stopPropagation(); void handleAction(enquiry.id, "accepted"); }}
-                        disabled={updatingIds.has(enquiry.id)}
-                        style={styles.acceptButton}
-                      >
-                        <Text style={styles.acceptButtonText}>
-                          {updatingIds.has(enquiry.id) ? "Accepting…" : "✓ Accept"}
-                        </Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        activeOpacity={0.8}
-                        onPress={(e) => { e.stopPropagation(); confirmReject(enquiry.id); }}
-                        style={styles.rejectButton}
-                      >
-                        <Text style={styles.rejectButtonText}>✗ Reject</Text>
-                      </TouchableOpacity>
-                    </View>
+                    <>
+                      <View style={styles.actionButtonsRow}>
+                        <TouchableOpacity
+                          activeOpacity={0.8}
+                          pointerEvents="auto"
+                          onPress={(e: any) => { e.stopPropagation(); void handleAction(enquiry.id, "accepted"); }}
+                          disabled={updatingIds.has(enquiry.id)}
+                          style={styles.acceptButton}
+                        >
+                          <Text style={styles.acceptButtonText}>
+                            {updatingIds.has(enquiry.id) ? "Accepting…" : "✓ Accept"}
+                          </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          activeOpacity={0.8}
+                          pointerEvents="auto"
+                          onPress={(e: any) => { e.stopPropagation(); confirmReject(enquiry.id); }}
+                          style={styles.rejectButton}
+                        >
+                          <Text style={styles.rejectButtonText}>✗ Reject</Text>
+                        </TouchableOpacity>
+                      </View>
+                      <Text style={styles.newBadge}>NEW</Text>
+                    </>
                   ) : s === "accepted" ? (
                     <TouchableOpacity
                       activeOpacity={0.8}
-                      onPress={(e) => { e.stopPropagation(); void handleAction(enquiry.id, "in_progress"); }}
+                      pointerEvents="auto"
+                      onPress={(e: any) => { e.stopPropagation(); void handleAction(enquiry.id, "in_progress"); }}
                       disabled={updatingIds.has(enquiry.id)}
                       style={styles.followUpButton}
                     >
@@ -401,6 +407,13 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   tapHint: { fontSize: 13, color: "#47765E", fontWeight: "600" },
+  newBadge: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: "#D4A017",
+    letterSpacing: 1.2,
+    marginLeft: 8,
+  },
   stateCard: {
     backgroundColor: "#FFFFFF",
     borderRadius: 16,
