@@ -586,3 +586,39 @@ export async function getBrokerEnquiry(
 
   return response.json();
 }
+
+export type UpdateEnquiryStatusInput = {
+  status: "accepted" | "rejected" | "in_progress" | "closed";
+};
+
+export async function updateBrokerEnquiryStatus(
+  enquiryId: string,
+  input: UpdateEnquiryStatusInput
+): Promise<BrokerEnquiryResponse> {
+  const token = await getToken();
+
+  if (!token) {
+    throw new Error("Please log in to update this enquiry.");
+  }
+
+  const response = await fetch(
+    `${API_BASE_URL}/broker/enquiries/${encodeURIComponent(enquiryId)}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(input),
+    }
+  );
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(
+      `Failed to update enquiry status: ${response.status} ${errorText}`
+    );
+  }
+
+  return response.json();
+}

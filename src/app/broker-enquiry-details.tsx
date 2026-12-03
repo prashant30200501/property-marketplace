@@ -1,18 +1,39 @@
 
-import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useState } from "react";
 import {
     ActivityIndicator,
-    Pressable,
+    Alert,
     ScrollView,
     StyleSheet,
     Text,
+    TouchableOpacity,
     View,
 } from "react-native";
+import { Button } from "../components/ui/Button";
+import { Badge } from "../components/ui/Badge";
+import { Card } from "../components/ui/Card";
 import {
     getBrokerEnquiry,
+    updateBrokerEnquiryStatus,
     type BrokerEnquiryResponse,
 } from "../services/api";
+
+const STATUS_LABELS: Record<string, string> = {
+  new: "New",
+  accepted: "Accepted",
+  rejected: "Rejected",
+  in_progress: "In Progress",
+  closed: "Closed",
+};
+
+const STATUS_BADGE: Record<string, "success" | "warning" | "error" | "info" | "default"> = {
+  new: "warning",
+  accepted: "success",
+  rejected: "error",
+  in_progress: "info",
+  closed: "default",
+};
 
 export default function BrokerEnquiryDetailsScreen() {
   const { enquiryId } = useLocalSearchParams<{
@@ -22,6 +43,7 @@ export default function BrokerEnquiryDetailsScreen() {
   const [enquiry, setEnquiry] =
     useState<BrokerEnquiryResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [updating, setUpdating] = useState(false);
   const [error, setError] = useState("");
 
   async function fetchEnquiry() {
@@ -49,21 +71,63 @@ export default function BrokerEnquiryDetailsScreen() {
     }
   }
 
-  useEffect(() => {
-    let cancelled = false;
+  useFocusEffect(
+    useCallback(() => {
+      void fetchEnquiry();
+    }, [enquiryId])
+  );
 
-    const origSetError = setError;
-    const origSetLoading = setLoading;
-    // Reuse fetchEnquiry by delegating with current state already captured via closures.
-    // Since we can't have stateful cancellations across renders without a ref, we keep
-    // the simplest approach: call fetchEnquiry directly; any race between back navigation
-    // and in-flight request is harmless because setEnquiry/setError are idempotent here.
-    fetchEnquiry();
+  async function handleAccept() {
+    if (!enquiry || !enquiryId) return;
+    setUpdating(true);
+    try {
+      const updated = await updateBrokerEnquiryStatus(enquiryId, { status: "accepted" });
+      setEnquiry(updated);
+    } catch (err) {
+      Alert.alert("Error", err instanceof Error ? err.message : "Failed to accept enquiry");
+    } finally {
+      setUpdating(false);
+    }
+  }
 
-    return () => {
-      // No cancellation needed — simple idempotent ops.
-    };
-  }, [enquiryId]);
+  async function handleReject() {
+    if (!enquiry || !enquiryId) return;
+    Alert.alert(
+      "Reject Enquiry",
+      "Are you sure you want to reject this enquiry? This action cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Reject",
+          style: "destructive",
+          onPress: async () => {
+            setUpdating(true);
+            try {
+              const updated = await updateBrokerEnquiryStatus(enquiryId, { status: "rejected" });
+              setEnquiry(updated);
+            } catch (err) {
+              Alert.alert("Error", err instanceof Error ? err.message : "Failed to reject enquiry");
+            } finally {
+              setUpdating(false);
+            }
+          },
+        },
+      ]
+    );
+  }
+
+  async function handleStartFollowUp() {
+    if (!enquiry || !enquiryId) return;
+    setUpdating(true);
+    try {
+      const updated = await updateBrokerEnquiryStatus(enquiryId, { status: "in_progress" });
+      setEnquiry(updated);
+    } catch (err) {
+      Alert.alert("Error", err instanceof Error ? err.message : "Failed to start follow-up");
+    } finally {
+      setUpdating(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -86,83 +150,130 @@ export default function BrokerEnquiryDetailsScreen() {
           {error || "This enquiry could not be found."}
         </Text>
 
-        <Pressable style={styles.button} onPress={fetchEnquiry}>
-          <Text style={styles.buttonText}>Try Again</Text>
-        </Pressable>
+        <Button
+          title="Try Again"
+          variant="primary"
+          onPress={fetchEnquiry}
+          style={{ marginTop: 20 }}
+        />
 
-        <Pressable
-          style={styles.secondaryButton}
+        <Button
+          title="Go Back"
+          variant="ghost"
           onPress={() => router.back()}
-        >
-          <Text style={styles.secondaryButtonText}>
-            Go Back
-          </Text>
-        </Pressable>
+          style={{ marginTop: 8 }}
+        />
       </View>
     );
   }
+
+  const currentStatus = enquiry.status.toLowerCase();
+  const badgeVariant = STATUS_BADGE[currentStatus] ?? "default";
+  const badgeLabel = STATUS_LABELS[currentStatus] ?? enquiry.status;
+
+  const canAccept = currentStatus === "new";
+  const canStartFollowUp = currentStatus === "accepted" || currentStatus === "new";
 
   return (
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
     >
-      <Pressable onPress={() => router.back()}>
-        <Text style={styles.backText}>← Back to enquiries</Text>
-      </Pressable>
+      <View style={styles.headerRow}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <Text style={styles.backText}>← Back to enquiries</Text>
+        </TouchableOpacity>
+
+        <Badge variant={badgeVariant} size="md">
+          {badgeLabel}
+        </Badge>
+      </View>
 
       <Text style={styles.heading}>Enquiry Details</Text>
-      <Text style={styles.reference}>
-        Reference: {enquiry.id}
-      </Text>
+      <Text style={styles.reference}>{enquiry.id}</Text>
 
-      <View style={styles.statusBadge}>
-        <Text style={styles.statusText}>
-          {enquiry.status}
-        </Text>
-      </View>
-
-      <View style={styles.card}>
+      <Card style={styles.card}>
         <Text style={styles.sectionTitle}>PROPERTY</Text>
         <Text style={styles.detailLabel}>Property ID</Text>
-        <Text style={styles.value}>
-          {enquiry.property_id || "Not available"}
-        </Text>
-      </View>
+        <Text style={styles.value}>{enquiry.property_id ?? "Not available"}</Text>
+      </Card>
 
-      <View style={styles.card}>
+      <Card style={styles.card}>
         <Text style={styles.sectionTitle}>CUSTOMER</Text>
         <Text style={styles.detailLabel}>Customer ID</Text>
-        <Text style={styles.value}>
-          {enquiry.customer_id || "Not available"}
-        </Text>
+        <Text style={styles.value}>{enquiry.customer_id ?? "Not available"}</Text>
 
         <Text style={[styles.detailLabel, styles.messageLabel]}>
           Customer message
         </Text>
         <Text style={styles.message}>
-          {enquiry.customer_message?.trim() ||
-            "No message was provided."}
+          {enquiry.customer_message?.trim() || "No message was provided."}
         </Text>
-      </View>
+      </Card>
 
-      <View style={styles.card}>
+      <Card style={styles.card}>
         <Text style={styles.sectionTitle}>ASSIGNMENT</Text>
         <Text style={styles.detailLabel}>Assigned broker ID</Text>
-        <Text style={styles.value}>
-          {enquiry.assigned_broker_id || "Not assigned"}
-        </Text>
-      </View>
+        <Text style={styles.value}>{enquiry.assigned_broker_id ?? "Not assigned"}</Text>
+      </Card>
 
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>ENQUIRY STATUS</Text>
-        <Text style={styles.value}>
-          Current status: {enquiry.status}
-        </Text>
-        <Text style={styles.disclaimer}>
-          Status changes are not connected yet. This screen
-          displays the status saved by the server.
-        </Text>
+      {/* Action Buttons */}
+      <View style={styles.actionsSection}>
+        <Text style={styles.actionsTitle}>Actions</Text>
+
+        {canAccept && (
+          <>
+            <Button
+              title="Accept Enquiry"
+              variant="primary"
+              size="lg"
+              loading={updating}
+              onPress={handleAccept}
+              fullWidth
+              style={styles.actionButton}
+            />
+            <Button
+              title="Reject Enquiry"
+              variant="destructive"
+              size="lg"
+              loading={updating}
+              onPress={handleReject}
+              fullWidth
+              style={styles.actionButton}
+            />
+          </>
+        )}
+
+        {canStartFollowUp && (
+          <Button
+            title="Start Follow-Up"
+            variant="outline"
+            size="lg"
+            loading={updating}
+            onPress={handleStartFollowUp}
+            fullWidth
+            style={styles.actionButton}
+          />
+        )}
+
+        {currentStatus === "in_progress" && (
+          <Text style={styles.helpText}>
+            You are actively following up with this customer.
+          </Text>
+        )}
+
+        {currentStatus === "rejected" && (
+          <Text style={styles.helpText}>
+            This enquiry has been rejected.
+          </Text>
+        )}
+
+        {currentStatus === "closed" && (
+          <Text style={styles.helpText}>
+            This enquiry has been closed.
+          </Text>
+        )}
       </View>
     </ScrollView>
   );
@@ -183,42 +294,37 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     paddingBottom: 40,
   },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 8,
+  },
+  backButton: {
+    paddingVertical: 4,
+  },
   backText: {
     color: "#47765E",
     fontSize: 14,
     fontWeight: "600",
-    marginBottom: 24,
   },
   heading: {
     fontSize: 27,
     fontWeight: "700",
     color: "#173F35",
-    marginBottom: 8,
+    marginBottom: 4,
   },
   reference: {
     fontSize: 13,
     color: "#888",
-    marginBottom: 14,
-  },
-  statusBadge: {
-    alignSelf: "flex-start",
-    backgroundColor: "#FFF0D5",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    marginBottom: 22,
-  },
-  statusText: {
-    color: "#946000",
-    fontSize: 13,
-    fontWeight: "700",
+    marginBottom: 20,
   },
   card: {
-    backgroundColor: "#FFFFFF",
     borderRadius: 16,
     padding: 20,
     borderWidth: 1,
     borderColor: "#EAECE8",
+    backgroundColor: "#FFFFFF",
     marginBottom: 16,
   },
   sectionTitle: {
@@ -253,30 +359,24 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     marginTop: 12,
   },
-  button: {
-    backgroundColor: "#173F35",
-    padding: 15,
-    borderRadius: 12,
-    alignItems: "center",
-    marginTop: 20,
-  },
-  buttonText: {
-    color: "#FFFFFF",
-    fontWeight: "700",
-  },
-  secondaryButton: {
-    padding: 15,
-    alignItems: "center",
+  actionsSection: {
     marginTop: 8,
+    gap: 12,
   },
-  secondaryButtonText: {
-    color: "#47765E",
+  actionsTitle: {
+    fontSize: 16,
     fontWeight: "700",
+    color: "#173F35",
+    marginBottom: 4,
   },
-  disclaimer: {
-    color: "#999",
-    fontSize: 12,
-    lineHeight: 18,
-    marginTop: 12,
+  actionButton: {
+    marginTop: 4,
+  },
+  helpText: {
+    fontSize: 13,
+    color: "#888",
+    textAlign: "center",
+    lineHeight: 20,
+    marginTop: 4,
   },
 });
