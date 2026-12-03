@@ -46,6 +46,12 @@
       "eas": {
         "projectId": "91bc1a59-ea18-4703-878c-d6bc70d13cce"
       }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/91bc1a59-ea18-4703-878c-d6bc70d13cce"
     }
   }
 }
