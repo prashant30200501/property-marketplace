@@ -64,11 +64,13 @@ export function PropertyCard({
   const typeLabel = propertyTypeLabels[propertyType] || type;
   const statusVariant = `status-${status}` as any;
 
-  const imageDimensions = {
+  type DimType = { width: import('react-native').DimensionValue; height: number; borderRadius: number };
+  const _imageDimsMap: Record<string, DimType> = {
     horizontal: { width: 120, height: 90, borderRadius: theme.borderRadius.lg },
     vertical: { width: '100%', height: 180, borderRadius: theme.borderRadius['3xl'] },
     compact: { width: 80, height: 80, borderRadius: theme.borderRadius.lg },
-  }[variant];
+  };
+  const imageDimensions = _imageDimsMap[variant];
 
   const imageStyle = {
     ...imageDimensions,

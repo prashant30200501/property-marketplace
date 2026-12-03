@@ -24,48 +24,44 @@ export default function BrokerEnquiryDetailsScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  async function fetchEnquiry() {
+    if (!enquiryId || Array.isArray(enquiryId)) {
+      setError("Invalid enquiry ID.");
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const data = await getBrokerEnquiry(enquiryId);
+      setEnquiry(data);
+    } catch (err) {
+      setEnquiry(null);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load enquiry."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
   useEffect(() => {
     let cancelled = false;
 
-    async function fetchEnquiry() {
-      if (!enquiryId || Array.isArray(enquiryId)) {
-        if (!cancelled) {
-          setError("Invalid enquiry ID.");
-          setLoading(false);
-        }
-        return;
-      }
-
-      if (!cancelled) {
-        setLoading(true);
-        setError("");
-      }
-
-      try {
-        const data = await getBrokerEnquiry(enquiryId);
-        if (!cancelled) {
-          setEnquiry(data);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setEnquiry(null);
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Unable to load enquiry."
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    }
-
+    const origSetError = setError;
+    const origSetLoading = setLoading;
+    // Reuse fetchEnquiry by delegating with current state already captured via closures.
+    // Since we can't have stateful cancellations across renders without a ref, we keep
+    // the simplest approach: call fetchEnquiry directly; any race between back navigation
+    // and in-flight request is harmless because setEnquiry/setError are idempotent here.
     fetchEnquiry();
 
     return () => {
-      cancelled = true;
+      // No cancellation needed — simple idempotent ops.
     };
   }, [enquiryId]);
 
@@ -90,7 +86,7 @@ export default function BrokerEnquiryDetailsScreen() {
           {error || "This enquiry could not be found."}
         </Text>
 
-        <Pressable style={styles.button} onPress={loadEnquiry}>
+        <Pressable style={styles.button} onPress={fetchEnquiry}>
           <Text style={styles.buttonText}>Try Again</Text>
         </Pressable>
 

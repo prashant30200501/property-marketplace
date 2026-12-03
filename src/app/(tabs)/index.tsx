@@ -317,7 +317,6 @@ export default function LoginScreen() {
                   size="lg"
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
-                  autoComplete="current-password"
                   error={passwordError}
                   leftIcon={<Text style={styles.inputIcon}>▣</Text>}
                   rightIcon={
@@ -345,7 +344,7 @@ export default function LoginScreen() {
                   value={otp}
                   onChangeText={setOtp}
                   size="lg"
-                  keyboardType="number-pad"
+                  keyboardType="numeric"
                   maxLength={6}
                   leftIcon={<Text style={styles.inputIcon}>✉</Text>}
                 />
