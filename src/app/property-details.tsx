@@ -127,15 +127,12 @@ export default function PropertyDetailsScreen() {
   }, [id]);
 
   useEffect(() => {
-    let cancelled = false;
-    loadProperty().then(() => {
-      if (!cancelled) {
-        // State updates handled inside loadProperty
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
+    async function fetchProperty() {
+      await loadProperty();
+      // State updates are handled inside loadProperty with proper checks
+    }
+
+    fetchProperty();
   }, [loadProperty]);
 
   if (loading) {

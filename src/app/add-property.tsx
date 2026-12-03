@@ -250,7 +250,6 @@ export default function AddPropertyScreen() {
               onChangeText={setAddress}
               multiline
               size="lg"
-              textArea
             />
 
             <Input
@@ -270,7 +269,6 @@ export default function AddPropertyScreen() {
               onChangeText={setDescription}
               multiline
               size="lg"
-              textArea
               numberOfLines={4}
             />
 

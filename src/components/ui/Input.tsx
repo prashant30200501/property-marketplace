@@ -135,7 +135,6 @@ export function Input({
           maxLength={maxLength}
           multiline={multiline}
           numberOfLines={numberOfLines}
-          disabled={disabled}
           editable={!disabled}
           textAlignVertical={multiline ? 'top' : 'center'}
         />

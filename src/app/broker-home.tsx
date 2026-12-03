@@ -24,7 +24,13 @@ export default function BrokerHomeScreen() {
     newEnquiries: 0,
   });
 
-  const mapPropertyToCardData = (property: any): PropertyData => {
+  function formatPrice(price: number | string) {
+    const amount = Number(price);
+    if (!Number.isFinite(amount)) return String(price);
+    return `₹${amount.toLocaleString("en-IN")}`;
+  }
+
+  const mapPropertyToCardData = useCallback((property: any): PropertyData => {
     const isCommercial = property.property_type?.toLowerCase() === "commercial";
     return {
       id: String(property.id),
@@ -44,51 +50,59 @@ export default function BrokerHomeScreen() {
         }),
       details: property.description,
     };
-  };
-
-  function formatPrice(price: number | string) {
-    const amount = Number(price);
-    if (!Number.isFinite(amount)) return String(price);
-    return `₹${amount.toLocaleString("en-IN")}`;
-  }
-
-  const loadBrokerData = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError("");
-
-      const data = await getProperties();
-      const listings = Array.isArray(data) ? data : [];
-
-      // Fetch photos for each property
-      const listingsWithPhotos = await Promise.all(
-        listings.map(async (property) => {
-          try {
-            const photos = await getPropertyPhotos(String(property.id));
-            return { ...property, coverPhotoUrl: photos[0]?.imageUrl };
-          } catch {
-            return property;
-          }
-        })
-      );
-
-      const mappedProperties = listingsWithPhotos.map((p) => mapPropertyToCardData(p));
-      setProperties(mappedProperties);
-      setStats({
-        activeListings: mappedProperties.filter((p) => p.status === "available").length,
-        newEnquiries: 0, // TODO: Connect to enquiries API
-      });
-    } catch (e) {
-      console.error("Failed to load broker data:", e);
-      setError("Couldn't load your dashboard data.");
-    } finally {
-      setLoading(false);
-    }
-  }, [mapPropertyToCardData]);
+  }, [router]);
 
   useEffect(() => {
-    loadBrokerData();
-  }, [loadBrokerData]);
+    let cancelled = false;
+
+    async function fetchBrokerData() {
+      try {
+        if (!cancelled) {
+          setLoading(true);
+          setError("");
+        }
+
+        const data = await getProperties();
+        const listings = Array.isArray(data) ? data : [];
+
+        // Fetch photos for each property
+        const listingsWithPhotos = await Promise.all(
+          listings.map(async (property) => {
+            try {
+              const photos = await getPropertyPhotos(String(property.id));
+              return { ...property, coverPhotoUrl: photos[0]?.imageUrl };
+            } catch {
+              return property;
+            }
+          })
+        );
+
+        const mappedProperties = listingsWithPhotos.map((p) => mapPropertyToCardData(p));
+        if (!cancelled) {
+          setProperties(mappedProperties);
+          setStats({
+            activeListings: mappedProperties.filter((p) => p.status === "available").length,
+            newEnquiries: 0, // TODO: Connect to enquiries API
+          });
+        }
+      } catch (e) {
+        console.error("Failed to load broker data:", e);
+        if (!cancelled) {
+          setError("Couldn't load your dashboard data.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchBrokerData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mapPropertyToCardData]);
 
   return (
     <View style={styles.screen}>
@@ -200,7 +214,7 @@ export default function BrokerHomeScreen() {
         {/* Recent Activity */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Recent activity</Text>
-          <Pressable onPress={() => router.push("/broker-activity")}>
+          <Pressable onPress={() => (router.push as any)("/broker-activity")}>
             <Text style={styles.viewAll}>View all</Text>
           </Pressable>
         </View>
@@ -214,7 +228,10 @@ export default function BrokerHomeScreen() {
           <View style={styles.stateCard}>
             <Text style={styles.stateTitle}>Couldn&apos;t load activity</Text>
             <Text style={styles.stateText}>{error}</Text>
-            <Button title="Try again" variant="outline" onPress={loadBrokerData} />
+            <Button title="Try again" variant="outline" onPress={() => {
+              // Trigger reload by updating a state or using router
+              router.push("/broker-home");
+            }} />
           </View>
         ) : properties.length === 0 ? (
           <View style={styles.stateCard}>

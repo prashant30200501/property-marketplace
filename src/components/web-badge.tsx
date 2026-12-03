@@ -5,14 +5,12 @@ import { useColorScheme, StyleSheet } from 'react-native';
 import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
 
-import { Spacing } from '@/constants/theme';
-
 export function WebBadge() {
   const scheme = useColorScheme();
 
   return (
     <ThemedView style={styles.container}>
-      <ThemedText type="code" themeColor="textSecondary" style={styles.versionText}>
+      <ThemedText type="code" style={styles.versionText}>
         v{version}
       </ThemedText>
       <Image
@@ -29,9 +27,9 @@ export function WebBadge() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: Spacing.five,
+    padding: 20,
     alignItems: 'center',
-    gap: Spacing.two,
+    gap: 8,
   },
   versionText: {
     textAlign: 'center',

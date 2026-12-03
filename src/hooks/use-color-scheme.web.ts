@@ -9,9 +9,16 @@ export function useColorScheme() {
 
   useEffect(() => {
     let cancelled = false;
-    if (!cancelled) {
-      setHasHydrated(true);
+
+    async function hydrate() {
+      await Promise.resolve();
+      if (!cancelled) {
+        setHasHydrated(true);
+      }
     }
+
+    hydrate();
+
     return () => {
       cancelled = true;
     };

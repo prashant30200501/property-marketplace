@@ -28,53 +28,65 @@ export default function EditPropertyScreen() {
   const [pincode, setPincode] = useState("");
   const [description, setDescription] = useState("");
 
-  const loadProperty = async () => {
-    try {
-      if (!propertyId) {
-        throw new Error("Property ID is missing.");
-      }
-
-      /*
-       * We already have GET /properties for public property data.
-       * Find the property matching the selected ID.
-       */
-      const properties = await getProperties();
-
-      const property = properties.find(
-        (item: any) => item.id === propertyId
-      );
-
-      if (!property) {
-        throw new Error("Property not found.");
-      }
-
-      setTitle(property.title ?? "");
-      setPropertyType(property.property_type ?? "residential");
-      setPrice(String(property.price ?? ""));
-      setAddress(property.address ?? "");
-      setPincode(property.pincode ?? "");
-      setDescription(property.description ?? "");
-    } catch (error) {
-      console.error("Failed to load property:", error);
-
-      Alert.alert(
-        "Unable to load property",
-        "We couldn't load this property. Please try again.",
-        [
-          {
-            text: "Go Back",
-            onPress: () => router.back(),
-          },
-        ]
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    loadProperty();
-  }, [propertyId, loadProperty]);
+    let cancelled = false;
+
+    async function fetchProperty() {
+      try {
+        if (!propertyId) {
+          throw new Error("Property ID is missing.");
+        }
+
+        /*
+         * We already have GET /properties for public property data.
+         * Find the property matching the selected ID.
+         */
+        const properties = await getProperties();
+
+        const property = properties.find(
+          (item: any) => item.id === propertyId
+        );
+
+        if (!property) {
+          throw new Error("Property not found.");
+        }
+
+        if (!cancelled) {
+          setTitle(property.title ?? "");
+          setPropertyType(property.property_type ?? "residential");
+          setPrice(String(property.price ?? ""));
+          setAddress(property.address ?? "");
+          setPincode(property.pincode ?? "");
+          setDescription(property.description ?? "");
+        }
+      } catch (error) {
+        console.error("Failed to load property:", error);
+
+        if (!cancelled) {
+          Alert.alert(
+            "Unable to load property",
+            "We couldn't load this property. Please try again.",
+            [
+              {
+                text: "Go Back",
+                onPress: () => router.back(),
+              },
+            ]
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchProperty();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [propertyId, router]);
 
   const handleSave = async () => {
     if (!propertyId) {
@@ -260,7 +272,7 @@ export default function EditPropertyScreen() {
           placeholderTextColor="#999"
           value={pincode}
           onChangeText={setPincode}
-          keyboardType="number-pad"
+          keyboardType="numeric"
           maxLength={6}
         />
 

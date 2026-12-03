@@ -299,7 +299,7 @@ export default function CustomerHomeScreen() {
           </View>
         ) : error ? (
           <View style={styles.stateCard}>
-            <Text style={styles.stateTitle}>Couldn't load listings</Text>
+            <Text style={styles.stateTitle}>Couldn&apos;t load listings</Text>
             <Text style={styles.stateText}>{error}</Text>
             <Button title="Try again" variant="primary" onPress={loadHomeData} />
           </View>
@@ -369,7 +369,7 @@ export default function CustomerHomeScreen() {
               onChangeText={(value) =>
                 setDraftPincode(value.replace(/\D/g, "").slice(0, 6))
               }
-              keyboardType="number-pad"
+              keyboardType="numeric"
               maxLength={6}
               size="lg"
             />
