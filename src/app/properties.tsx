@@ -1,15 +1,18 @@
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-    Image,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  ActivityIndicator,
 } from "react-native";
+import { theme } from "../constants/theme";
 import { getProperties, getPropertyPhotos } from "../services/api";
+import { PropertyCard } from "../components/ui/PropertyCard";
+import { Button } from "../components/ui/Button";
+import { Input } from "../components/ui/Input";
 
 const propertyTypes = [
   "All",
@@ -20,557 +23,419 @@ const propertyTypes = [
   "Office",
 ];
 
-
-
 export default function PropertiesScreen() {
-    const router = useRouter();
- const [selectedListingType, setSelectedListingType] = useState("Buy");
-const [selectedPropertyType, setSelectedPropertyType] = useState("All");
-const [search, setSearch] = useState("");
-const [properties, setProperties] = useState<any[]>([]);
-const [loading, setLoading] = useState(true);
-const [error, setError] = useState("");
-useEffect(() => {
-  loadProperties();
-}, []);
+  const router = useRouter();
+  const [selectedListingType, setSelectedListingType] = useState<"Buy" | "Rent">("Buy");
+  const [selectedPropertyType, setSelectedPropertyType] = useState("All");
+  const [search, setSearch] = useState("");
+  const [properties, setProperties] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-async function loadProperties() {
-  try {
-    setLoading(true);
-    setError("");
+  useEffect(() => {
+    void loadProperties();
+  }, []);
 
-    const data = await getProperties();
+  async function loadProperties() {
+    try {
+      setLoading(true);
+      setError("");
 
-    const formattedProperties = data.map((property: any) => ({
-      id: property.id,
-      title: property.title,
-      location: property.address,
-      price: `₹${Number(property.price).toLocaleString("en-IN")}`,
-      type:
-        property.property_type === "residential"
-          ? "Flat"
-          : property.property_type === "commercial"
-          ? "Commercial Property"
-          : property.property_type,
-      listingType: "Buy",
-      details: property.description || "Property details available",
-      coverPhotoUrl: undefined as string | undefined,
-      emoji:
-        property.property_type === "commercial"
-          ? "🏬"
-          : "🏡",
-    }));
+      const data = await getProperties();
 
-    const listingsWithPhotos = await Promise.all(
-      formattedProperties.map(async (property: any) => {
-        try {
-          const photos = await getPropertyPhotos(String(property.id));
-          return { ...property, coverPhotoUrl: photos[0]?.imageUrl };
-        } catch {
-          return property;
-        }
-      })
-    );
+      const formattedProperties = data.map((property: any) => ({
+        id: property.id,
+        title: property.title,
+        location: property.address,
+        price: `₹${Number(property.price).toLocaleString("en-IN")}`,
+        type:
+          property.property_type === "residential"
+            ? "Flat"
+            : property.property_type === "commercial"
+            ? "Commercial Property"
+            : property.property_type,
+        listingType: "Buy",
+        details: property.description || "Property details available",
+        coverPhotoUrl: undefined as string | undefined,
+        emoji:
+          property.property_type === "commercial"
+            ? "🏬"
+            : "🏡",
+      }));
 
-    setProperties(listingsWithPhotos);
-  } catch (error) {
-    console.error("Failed to load properties:", error);
-    setError("Unable to load properties.");
-  } finally {
-    setLoading(false);
+      const listingsWithPhotos = await Promise.all(
+        formattedProperties.map(async (property: any) => {
+          try {
+            const photos = await getPropertyPhotos(String(property.id));
+            return { ...property, coverPhotoUrl: photos[0]?.imageUrl };
+          } catch {
+            return property;
+          }
+        })
+      );
+
+      setProperties(listingsWithPhotos);
+    } catch (error) {
+      console.error("Failed to load properties:", error);
+      setError("Unable to load properties.");
+    } finally {
+      setLoading(false);
+    }
   }
-}
 
-const filteredProperties = properties.filter((property) => {
-  const matchesListingType =
-    property.listingType === selectedListingType;
+  const filteredProperties = useMemo(() => {
+    return properties.filter((property) => {
+      const matchesListingType = property.listingType === selectedListingType;
 
-  const matchesPropertyType =
-    selectedPropertyType === "All" ||
-    property.type === selectedPropertyType;
+      const matchesPropertyType =
+        selectedPropertyType === "All" || property.type === selectedPropertyType;
 
-  const searchText = search.toLowerCase();
+      const searchText = search.toLowerCase();
 
-  const matchesSearch =
-    property.title.toLowerCase().includes(searchText) ||
-    property.location.toLowerCase().includes(searchText) ||
-    property.type.toLowerCase().includes(searchText);
+      const matchesSearch =
+        property.title.toLowerCase().includes(searchText) ||
+        property.location.toLowerCase().includes(searchText) ||
+        property.type.toLowerCase().includes(searchText);
+
+      return matchesListingType && matchesPropertyType && matchesSearch;
+    });
+  }, [properties, selectedListingType, selectedPropertyType, search]);
+
+  const cardProperties = filteredProperties.map((p) => ({
+    id: String(p.id),
+    title: p.title,
+    location: p.location || "Location not provided",
+    price: p.price,
+    type: p.type,
+    propertyType: p.type?.toLowerCase().includes("commercial") ? "commercial" as const : "residential" as const,
+    listingType: selectedListingType,
+    status: "available" as const,
+    coverPhotoUrl: p.coverPhotoUrl,
+    emoji: p.emoji,
+    onPress: () =>
+      router.push({
+        pathname: "/property-details",
+        params: { id: String(p.id) },
+      }),
+    details: p.details,
+  }));
 
   return (
-    matchesListingType &&
-    matchesPropertyType &&
-    matchesSearch
-  );
-});
-
-  return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-    >
-      {/* Header */}
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.eyebrow}>NESTORA</Text>
-          <Text style={styles.heading}>Explore properties</Text>
-          <Text style={styles.subtitle}>
-            Find a place that feels like home.
-          </Text>
-        </View>
-      </View>
-
-      {/* Search */}
-      <View style={styles.searchContainer}>
-        <Text style={styles.searchIcon}>⌕</Text>
-
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search location or property"
-          placeholderTextColor="#8A918B"
-          value={search}
-          onChangeText={setSearch}
-          autoCapitalize="none"
-        />
-
-        {search.length > 0 && (
-          <Pressable onPress={() => setSearch("")}>
-            <Text style={styles.clearText}>Clear</Text>
-          </Pressable>
-        )}
-      </View>
-
-     {/* Buy / Rent selector */}
-<Text style={styles.sectionTitle}>Looking to</Text>
-
-<View style={styles.listingTypeContainer}>
-  {["Buy", "Rent"].map((listingType) => {
-    const isSelected = selectedListingType === listingType;
-
-    return (
-      <Pressable
-        key={listingType}
-        onPress={() => {
-          setSelectedListingType(listingType);
-          setSelectedPropertyType("All");
-        }}
-        style={[
-          styles.listingTypeButton,
-          isSelected && styles.listingTypeButtonSelected,
-        ]}
-      >
-        <Text
-          style={[
-            styles.listingTypeText,
-            isSelected && styles.listingTypeTextSelected,
-          ]}
-        >
-          {listingType}
-        </Text>
-      </Pressable>
-    );
-  })}
-</View>
-
-{/* Categories */}
-<Text style={styles.sectionTitle}>Property type</Text>
-
+    <View style={styles.screen}>
       <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.categoryList}
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
-        {propertyTypes.map((type) => {
-          const isSelected = selectedPropertyType === type;
+        {/* Header */}
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.eyebrow}>NESTORA</Text>
+            <Text style={styles.heading}>Explore properties</Text>
+            <Text style={styles.subtitle}>Find a place that feels like home.</Text>
+          </View>
+        </View>
 
-          return (
-            <Pressable
-  key={type}
-  onPress={() => setSelectedPropertyType(type)}
-  style={[
-    styles.categoryButton,
-    selectedPropertyType === type &&
-      styles.categoryButtonSelected,
-  ]}
->
-              <Text
+        {/* Search */}
+        <View style={styles.searchWrapper}>
+          <Input
+            placeholder="Search location or property"
+            value={search}
+            onChangeText={setSearch}
+            leftIcon={<Text style={styles.searchIcon}>⌕</Text>}
+            rightIcon={search.length > 0 ? (
+              <Pressable onPress={() => setSearch("")} hitSlop={10}>
+                <Text style={styles.clearIcon}>×</Text>
+              </Pressable>
+            ) : null}
+            size="md"
+          />
+        </View>
+
+        {/* Buy / Rent selector */}
+        <Text style={styles.sectionTitle}>Looking to</Text>
+
+        <View style={styles.listingTypeContainer}>
+          {(["Buy", "Rent"] as const).map((listingType) => {
+            const isSelected = selectedListingType === listingType;
+
+            return (
+              <Pressable
+                key={listingType}
+                onPress={() => {
+                  setSelectedListingType(listingType);
+                  setSelectedPropertyType("All");
+                }}
                 style={[
-                  styles.categoryText,
-                  isSelected && styles.categoryTextSelected,
+                  styles.listingTypeButton,
+                  isSelected && styles.listingTypeButtonSelected,
                 ]}
               >
-                {type}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-
-      {loading && (
-  <Text style={styles.loadingText}>
-    Loading properties...
-  </Text>
-)}
-
-{error && !loading && (
-  <Text style={styles.errorText}>
-    {error}
-  </Text>
-)}
-
-      {/* Results */}
-      <View style={styles.resultsHeader}>
-        <Text style={styles.sectionTitle}>Available properties</Text>
-        <Text style={styles.resultCount}>
-          {filteredProperties.length} found
-        </Text>
-      </View>
-
-      {!loading && filteredProperties.length > 0 ? (
-        filteredProperties.map((property) => (
-          <Pressable
-  key={property.id}
-  style={styles.propertyCard}
-  onPress={() =>
-    router.push({
-      pathname: "/property-details",
-      params: { id: property.id },
-    })
-  }
->
-            {/* Placeholder image */}
-            <View style={styles.propertyImage}>
-              {property.coverPhotoUrl ? (
-                <Image
-                  source={{ uri: property.coverPhotoUrl }}
-                  style={styles.propertyPhoto}
-                  resizeMode="cover"
-                />
-              ) : (
-                <Text style={styles.propertyEmoji}>
-                  {property.emoji}
+                <Text
+                  style={[
+                    styles.listingTypeText,
+                    isSelected && styles.listingTypeTextSelected,
+                  ]}
+                >
+                  {listingType}
                 </Text>
-              )}
-
-              <View style={styles.imageTag}>
-                <Text style={styles.imageTagText}>
-                  {property.type}
-                </Text>
-              </View>
-            </View>
-
-            {/* Property information */}
-            <View style={styles.propertyInfo}>
-              <Text style={styles.propertyPrice}>
-                {property.price}
-              </Text>
-
-              <Text style={styles.propertyTitle}>
-                {property.title}
-              </Text>
-
-              <Text style={styles.propertyLocation}>
-                📍 {property.location}
-              </Text>
-
-              <View style={styles.propertyFooter}>
-                <Text style={styles.propertyDetails}>
-                  {property.details}
-                </Text>
-
-                <Text style={styles.viewDetails}>
-                  View details →
-                </Text>
-              </View>
-            </View>
-          </Pressable>
-        ))
-      ) : (
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyEmoji}>🔎</Text>
-          <Text style={styles.emptyTitle}>
-            No properties found
-          </Text>
-          <Text style={styles.emptySubtitle}>
-            Try another search or select a different category.
-          </Text>
-
-          <Pressable
-            style={styles.resetButton}
-            onPress={() => {
-              setSearch("");
-              setSelectedPropertyType("All");
-            }}
-          >
-            <Text style={styles.resetButtonText}>
-              Reset filters
-            </Text>
-          </Pressable>
+              </Pressable>
+            );
+          })}
         </View>
-      )}
 
-      <Text style={styles.disclaimer}>
-  Properties from Nestora.
-</Text>
-    </ScrollView>
+        {/* Categories */}
+        <Text style={styles.sectionTitle}>Property type</Text>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.categoryList}
+        >
+          {propertyTypes.map((type) => {
+            const isSelected = selectedPropertyType === type;
+
+            return (
+              <Pressable
+                key={type}
+                onPress={() => setSelectedPropertyType(type)}
+                style={[
+                  styles.categoryButton,
+                  isSelected && styles.categoryButtonSelected,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.categoryText,
+                    isSelected && styles.categoryTextSelected,
+                  ]}
+                >
+                  {type}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        {/* Results Header */}
+        <View style={styles.resultsHeader}>
+          <Text style={styles.sectionTitle}>Available properties</Text>
+          <Text style={styles.resultCount}>
+            {filteredProperties.length} found
+          </Text>
+        </View>
+
+        {loading ? (
+          <View style={styles.stateCard}>
+            <ActivityIndicator size="large" color={theme.colors.primary[800]} />
+            <Text style={styles.stateText}>Loading properties…</Text>
+          </View>
+        ) : error ? (
+          <View style={styles.stateCard}>
+            <Text style={styles.stateTitle}>Couldn&apos;t load properties</Text>
+            <Text style={styles.stateText}>{error}</Text>
+            <Button title="Try again" variant="primary" onPress={loadProperties} />
+          </View>
+        ) : cardProperties.length > 0 ? (
+          <View style={styles.propertiesList}>
+            {cardProperties.map((property) => (
+              <PropertyCard
+                key={property.id}
+                property={property}
+                variant="vertical"
+                size="medium"
+                onPress={property.onPress}
+              />
+            ))}
+          </View>
+        ) : (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyEmoji}>🔎</Text>
+            <Text style={styles.emptyTitle}>No properties found</Text>
+            <Text style={styles.emptySubtitle}>
+              Try another search or select a different category.
+            </Text>
+
+            <Button
+              title="Reset filters"
+              variant="outline"
+              onPress={() => {
+                setSearch("");
+                setSelectedPropertyType("All");
+              }}
+            />
+          </View>
+        )}
+
+        <Text style={styles.disclaimer}>Properties from Nestora&apos;</Text>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F8F8F5",
-  },
+  screen: { flex: 1, backgroundColor: theme.colors.background.primary },
+  scroll: { flex: 1 },
   content: {
-    padding: 20,
-    paddingTop: 30,
-    paddingBottom: 40,
+    padding: theme.space.xl,
+    paddingTop: theme.space.xl,
+    paddingBottom: theme.space["3xl"],
   },
   header: {
-    marginBottom: 22,
+    marginBottom: theme.space["2xl"],
   },
   eyebrow: {
-    fontSize: 11,
-    fontWeight: "700",
+    color: theme.colors.primary[500],
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.extrabold,
     letterSpacing: 2,
-    color: "#668674",
-    marginBottom: 8,
+    marginBottom: theme.space.md,
   },
   heading: {
-    fontSize: 25,
-    fontWeight: "700",
-    color: "#173F35",
+    color: theme.colors.primary[800],
+    fontSize: theme.typography.fontSize["3xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
+    lineHeight: theme.typography.fontSize["3xl"] * 1.2,
   },
   subtitle: {
-    fontSize: 14,
-    color: "#777",
-    marginTop: 7,
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.base,
+    marginTop: theme.space.md,
   },
-  searchContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 14,
-    height: 54,
-    paddingHorizontal: 15,
-    marginBottom: 28,
-    borderWidth: 1,
-    borderColor: "#E5E9E3",
+  searchWrapper: {
+    marginBottom: theme.space.xl,
   },
   searchIcon: {
-    fontSize: 25,
-    color: "#668674",
-    marginRight: 10,
+    fontSize: 24,
+    color: theme.colors.primary[600],
   },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    color: "#263B30",
-    paddingVertical: 0,
-  },
-  clearText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#47765E",
-    paddingLeft: 8,
+  clearIcon: {
+    fontSize: 22,
+    color: theme.colors.text.tertiary,
   },
   sectionTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: "#202A25",
+    color: theme.colors.text.primary,
+    fontSize: theme.typography.fontSize.xl,
+    fontWeight: theme.typography.fontWeight.extrabold,
+    marginBottom: theme.space.lg,
+  },
+  listingTypeContainer: {
+    flexDirection: "row",
+    backgroundColor: theme.colors.neutral[100],
+    borderRadius: theme.borderRadius.xl,
+    padding: theme.space.xs,
+    marginBottom: theme.space["2xl"],
+  },
+  listingTypeButton: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: theme.space.md,
+    borderRadius: theme.borderRadius.lg,
+  },
+  listingTypeButtonSelected: {
+    backgroundColor: theme.colors.primary[800],
+    ...theme.shadows.sm,
+  },
+  listingTypeText: {
+    color: theme.colors.text.secondary,
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.bold,
+  },
+  listingTypeTextSelected: {
+    color: theme.colors.text.inverse,
   },
   categoryList: {
-    gap: 10,
-    paddingVertical: 16,
+    gap: theme.space.md,
+    paddingVertical: theme.space.lg,
+    paddingRight: theme.space.xl,
   },
   categoryButton: {
-    paddingHorizontal: 18,
-    paddingVertical: 11,
-    borderRadius: 22,
-    backgroundColor: "#FFFFFF",
+    paddingHorizontal: theme.space.lg,
+    paddingVertical: theme.space.sm,
+    borderRadius: theme.borderRadius.pill,
+    backgroundColor: theme.colors.background.secondary,
     borderWidth: 1,
-    borderColor: "#E2E8E1",
+    borderColor: theme.colors.border.main,
   },
   categoryButtonSelected: {
-    backgroundColor: "#173F35",
-    borderColor: "#173F35",
+    backgroundColor: theme.colors.primary[800],
+    borderColor: theme.colors.primary[800],
   },
   categoryText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#526057",
+    color: theme.colors.text.secondary,
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.bold,
   },
   categoryTextSelected: {
-    color: "#FFFFFF",
+    color: theme.colors.text.inverse,
   },
   resultsHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginTop: 8,
-    marginBottom: 16,
+    marginBottom: theme.space.xl,
   },
   resultCount: {
-    fontSize: 12,
-    color: "#788078",
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.sm,
   },
-  propertyCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    marginBottom: 18,
-    overflow: "hidden",
+  propertiesList: {
+    gap: theme.space.lg,
+  },
+  stateCard: {
+    backgroundColor: theme.colors.background.secondary,
+    borderRadius: theme.borderRadius["3xl"],
+    padding: theme.space["2xl"],
+    alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E8EBE5",
+    borderColor: theme.colors.border.main,
+    ...theme.shadows.sm,
   },
-  propertyImage: {
-    height: 165,
-    backgroundColor: "#E5EDE7",
-    alignItems: "center",
-    justifyContent: "center",
-    position: "relative",
+  stateTitle: {
+    color: theme.colors.primary[800],
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: theme.typography.fontWeight.extrabold,
+    textAlign: "center",
+    marginTop: theme.space.lg,
   },
-  propertyEmoji: {
-    fontSize: 65,
-  },
-  propertyPhoto: {
-    width: "100%",
-    height: "100%",
-  },
-  imageTag: {
-    position: "absolute",
-    top: 14,
-    left: 14,
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: 8,
-  },
-  imageTagText: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#173F35",
-  },
-  propertyInfo: {
-    padding: 16,
-  },
-  propertyPrice: {
-    fontSize: 19,
-    fontWeight: "700",
-    color: "#173F35",
-    marginBottom: 6,
-  },
-  propertyTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#263B30",
-  },
-  propertyLocation: {
-    fontSize: 12,
-    color: "#7B827C",
-    marginTop: 8,
-  },
-  propertyFooter: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 16,
-    paddingTop: 13,
-    borderTopWidth: 1,
-    borderTopColor: "#EEF0EC",
-  },
-  propertyDetails: {
-    fontSize: 12,
-    color: "#6F786F",
-  },
-  viewDetails: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#47765E",
+  stateText: {
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.sm,
+    textAlign: "center",
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.sm,
+    marginTop: theme.space.md,
   },
   emptyState: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    padding: 28,
+    backgroundColor: theme.colors.background.secondary,
+    borderRadius: theme.borderRadius["3xl"],
+    padding: theme.space["2xl"],
     alignItems: "center",
-    marginTop: 8,
+    borderWidth: 1,
+    borderColor: theme.colors.border.main,
+    ...theme.shadows.sm,
   },
   emptyEmoji: {
-    fontSize: 38,
-    marginBottom: 12,
+    fontSize: 48,
+    marginBottom: theme.space.lg,
   },
   emptyTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: "#263B30",
+    color: theme.colors.text.primary,
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: theme.typography.fontWeight.extrabold,
   },
   emptySubtitle: {
-    fontSize: 13,
-    color: "#777",
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.sm,
     textAlign: "center",
-    lineHeight: 20,
-    marginTop: 8,
-  },
-  resetButton: {
-    backgroundColor: "#173F35",
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 10,
-    marginTop: 18,
-  },
-  resetButtonText: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "700",
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.sm,
+    marginTop: theme.space.md,
   },
   disclaimer: {
     textAlign: "center",
-    color: "#929890",
-    fontSize: 11,
-    marginTop: 12,
+    color: theme.colors.text.quaternary,
+    fontSize: theme.typography.fontSize.xs,
+    marginTop: theme.space["2xl"],
   },
-  listingTypeContainer: {
-  flexDirection: "row",
-  backgroundColor: "#E9EEE9",
-  borderRadius: 14,
-  padding: 4,
-  marginTop: 14,
-  marginBottom: 24,
-},
-
-listingTypeButton: {
-  flex: 1,
-  alignItems: "center",
-  justifyContent: "center",
-  paddingVertical: 13,
-  borderRadius: 11,
-},
-
-listingTypeButtonSelected: {
-  backgroundColor: "#173F35",
-},
-
-listingTypeText: {
-  fontSize: 14,
-  fontWeight: "600",
-  color: "#526057",
-},
-
-listingTypeTextSelected: {
-  color: "#FFFFFF",
-},
-
-loadingText: {
-  textAlign: "center",
-  color: "#668674",
-  fontSize: 14,
-  marginVertical: 20,
-},
-
-errorText: {
-  textAlign: "center",
-  color: "#B44A4A",
-  fontSize: 14,
-  marginVertical: 20,
-},
 });

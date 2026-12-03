@@ -1,42 +1,27 @@
-
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    Pressable,
-    SafeAreaView,
-    ScrollView,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  SafeAreaView,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 import { registerUser } from "../services/api";
-
-const COLORS = {
-  navy: "#0D1B2A",
-  gold: "#D4A017",
-  background: "#F7F8FA",
-  white: "#FFFFFF",
-  text: "#17212F",
-  muted: "#7B8491",
-  border: "#E3E7ED",
-};
+import { theme } from "../constants/theme";
+import { Button } from "../components/ui/Button";
+import { Input } from "../components/ui/Input";
+import { Card } from "../components/ui/Card";
 
 type Role = "Customer" | "Broker";
 
 export default function RegisterScreen() {
   const router = useRouter();
-  const showAlert = (title: string, message: string) => {
-  if (Platform.OS === "web") {
-    window.alert(`${title}\n\n${message}`);
-  } else {
-    Alert.alert(title, message);
-  }
-};
 
   const [role, setRole] = useState<Role>("Customer");
   const [fullName, setFullName] = useState("");
@@ -46,117 +31,83 @@ export default function RegisterScreen() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
- const handleRegister = async () => {
-  if (
-    !fullName.trim() ||
-    !email.trim() ||
-    !phone.trim() ||
-    !password.trim() ||
-    !confirmPassword.trim()
-  ) {
-    Alert.alert(
-      "Missing details",
-      "Please fill in all required fields, including password confirmation."
-    );
-    return;
-  }
-
-  if (role === "Broker" && !agencyName.trim()) {
-    Alert.alert(
-      "Agency name required",
-      "Please enter your agency name."
-    );
-    return;
-  }
-
-  if (password.length < 8) {
-    Alert.alert(
-      "Weak password",
-      "Your password must be at least 8 characters long."
-    );
-    return;
-  }
-
-  if (password !== confirmPassword) {
-    Alert.alert(
-      "Password mismatch",
-      "Your passwords do not match."
-    );
-    return;
-  }
-
-  try {
-    const result = await registerUser({
-      full_name: fullName.trim(),
-      email: email.trim().toLowerCase(),
-      password,
-      role: role === "Broker" ? "broker" : "customer",
-    });
-
-    if (result.role === "broker") {
+  async function handleRegister() {
+    if (
+      !fullName.trim() ||
+      !email.trim() ||
+      !phone.trim() ||
+      !password.trim() ||
+      !confirmPassword.trim()
+    ) {
       Alert.alert(
-        "Account created",
-        "Your broker account has been created. Please complete your KYC verification.",
-        [
-          {
-            text: "Continue",
-            onPress: () => router.replace("/broker-kyc"),
-          },
-        ]
+        "Missing details",
+        "Please fill in all required fields, including password confirmation."
       );
-    } else {
-      Alert.alert(
-        "Account created",
-        "Your account has been created successfully.",
-        [
-          {
-            text: "Continue",
-            onPress: () => router.replace("/"),
-          },
-        ]
-      );
+      return;
     }
-  } catch (error) {
-    Alert.alert(
-      "Registration failed",
-      error instanceof Error
-        ? error.message
-        : "Unable to create your account."
-    );
-  }
-};
 
-  const renderInput = (
-    label: string,
-    placeholder: string,
-    value: string,
-    onChangeText: (text: string) => void,
-    options: {
-      keyboardType?: "default" | "email-address" | "phone-pad";
-      secureTextEntry?: boolean;
-      autoCapitalize?: "none" | "sentences" | "words" | "characters";
-    } = {}
-  ) => (
-    <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
-      <TextInput
-        style={styles.input}
-        placeholder={placeholder}
-        placeholderTextColor={COLORS.muted}
-        value={value}
-        onChangeText={onChangeText}
-        keyboardType={options.keyboardType ?? "default"}
-        secureTextEntry={options.secureTextEntry}
-        autoCapitalize={options.autoCapitalize ?? "sentences"}
-        autoCorrect={false}
-      />
-    </View>
-  );
+    if (role === "Broker" && !agencyName.trim()) {
+      Alert.alert("Agency name required", "Please enter your agency name.");
+      return;
+    }
+
+    if (password.length < 8) {
+      Alert.alert("Weak password", "Your password must be at least 8 characters long.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      Alert.alert("Password mismatch", "Your passwords do not match.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const result = await registerUser({
+        full_name: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        password,
+        role: role === "Broker" ? "broker" : "customer",
+      });
+
+      if (result.role === "broker") {
+        Alert.alert(
+          "Account created",
+          "Your broker account has been created. Please complete your KYC verification.",
+          [
+            {
+              text: "Continue",
+              onPress: () => router.replace("/broker-kyc"),
+            },
+          ]
+        );
+      } else {
+        Alert.alert(
+          "Account created",
+          "Your account has been created successfully.",
+          [
+            {
+              text: "Continue",
+              onPress: () => router.replace("/"),
+            },
+          ]
+        );
+      }
+    } catch (error) {
+      Alert.alert(
+        "Registration failed",
+        error instanceof Error ? error.message : "Unable to create your account."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.navy} />
+      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background.primary} />
 
       <KeyboardAvoidingView
         style={styles.flex}
@@ -173,6 +124,7 @@ export default function RegisterScreen() {
               onPress={() => router.back()}
               style={styles.backButton}
               accessibilityLabel="Go back"
+              hitSlop={10}
             >
               <Text style={styles.backText}>‹</Text>
             </Pressable>
@@ -187,7 +139,7 @@ export default function RegisterScreen() {
           </View>
 
           {/* Registration form */}
-          <View style={styles.card}>
+          <Card variant="elevated" style={styles.card}>
             <Text style={styles.eyebrow}>JOIN NESTORA</Text>
             <Text style={styles.title}>Create account</Text>
             <Text style={styles.subtitle}>
@@ -223,85 +175,81 @@ export default function RegisterScreen() {
               })}
             </View>
 
-            {renderInput(
-              "FULL NAME",
-              "Enter your full name",
-              fullName,
-              setFullName
+            <Input
+              label="Full Name"
+              placeholder="Enter your full name"
+              value={fullName}
+              onChangeText={setFullName}
+              size="lg"
+              autoCapitalize="words"
+            />
+
+            {role === "Broker" && (
+              <Input
+                label="Agency / Business Name"
+                placeholder="Enter your agency name"
+                value={agencyName}
+                onChangeText={setAgencyName}
+                size="lg"
+                autoCapitalize="words"
+              />
             )}
 
-            {role === "Broker" &&
-              renderInput(
-                "AGENCY / BUSINESS NAME",
-                "Enter your agency name",
-                agencyName,
-                setAgencyName
-              )}
+            <Input
+              label="Email Address"
+              placeholder="you@example.com"
+              value={email}
+              onChangeText={setEmail}
+              size="lg"
+              keyboardType="email-address"
+              autoCapitalize="none"
+            />
 
-            {renderInput(
-              "EMAIL ADDRESS",
-              "you@example.com",
-              email,
-              setEmail,
-              {
-                keyboardType: "email-address",
-                autoCapitalize: "none",
-              }
-            )}
+            <Input
+              label="Phone Number"
+              placeholder="Enter your phone number"
+              value={phone}
+              onChangeText={setPhone}
+              size="lg"
+              keyboardType="phone-pad"
+            />
 
-            {renderInput(
-              "PHONE NUMBER",
-              "Enter your phone number",
-              phone,
-              setPhone,
-              { keyboardType: "phone-pad" }
-            )}
-
-            <View style={styles.field}>
-              <Text style={styles.fieldLabel}>PASSWORD</Text>
-              <View style={styles.passwordContainer}>
-                <TextInput
-                  style={styles.passwordInput}
-                  placeholder="At least 8 characters"
-                  placeholderTextColor={COLORS.muted}
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-                <Pressable
-                  onPress={() => setShowPassword(!showPassword)}
-                  hitSlop={10}
-                >
+            <Input
+              label="Password"
+              placeholder="At least 8 characters"
+              value={password}
+              onChangeText={setPassword}
+              size="lg"
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
+              rightIcon={
+                <Pressable onPress={() => setShowPassword(!showPassword)} hitSlop={10}>
                   <Text style={styles.showText}>
                     {showPassword ? "HIDE" : "SHOW"}
                   </Text>
                 </Pressable>
-              </View>
-            </View>
-
-            {renderInput(
-              "CONFIRM PASSWORD",
-              "Re-enter your password",
-              confirmPassword,
-              setConfirmPassword,
-              {
-                secureTextEntry: !showPassword,
-                autoCapitalize: "none",
               }
-            )}
+            />
 
-            <Pressable
+            <Input
+              label="Confirm Password"
+              placeholder="Re-enter your password"
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              size="lg"
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
+            />
+
+            <Button
+              title={loading ? "Creating account..." : "Create Account"}
+              variant="accent"
+              size="lg"
+              fullWidth
               onPress={handleRegister}
-              style={({ pressed }) => [
-                styles.primaryButton,
-                pressed && styles.buttonPressed,
-              ]}
-            >
-              <Text style={styles.primaryButtonText}>Create Account</Text>
-              <Text style={styles.buttonArrow}>→</Text>
-            </Pressable>
+              disabled={loading}
+              style={styles.submitButton}
+            />
 
             <View style={styles.signInRow}>
               <Text style={styles.signInPrompt}>Already have an account? </Text>
@@ -315,11 +263,9 @@ export default function RegisterScreen() {
               <Text style={styles.termsLink}>Terms of Service</Text> and{" "}
               <Text style={styles.termsLink}>Privacy Policy</Text>.
             </Text>
-          </View>
+          </Card>
 
-          <Text style={styles.footer}>
-            YOUR NEXT CHAPTER STARTS AT HOME
-          </Text>
+          <Text style={styles.footer}>YOUR NEXT CHAPTER STARTS AT HOME</Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -332,231 +278,175 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.navy,
+    backgroundColor: theme.colors.background.primary,
   },
   scrollContent: {
     flexGrow: 1,
-    backgroundColor: COLORS.background,
-    paddingBottom: 24,
+    paddingBottom: theme.space["3xl"],
   },
   header: {
-    backgroundColor: COLORS.navy,
     alignItems: "center",
-    paddingTop: 25,
-    paddingBottom: 42,
-    borderBottomLeftRadius: 30,
-    borderBottomRightRadius: 30,
+    paddingTop: theme.space["2xl"],
+    paddingBottom: theme.space["3xl"],
   },
   backButton: {
     position: "absolute",
-    left: 22,
-    top: 20,
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    left: theme.space.xl,
+    top: theme.space.xl,
+    width: 44,
+    height: 44,
+    borderRadius: theme.borderRadius.lg,
+    backgroundColor: theme.colors.background.secondary,
     borderWidth: 1,
-    borderColor: "#344355",
+    borderColor: theme.colors.border.main,
     alignItems: "center",
     justifyContent: "center",
   },
   backText: {
-    color: COLORS.white,
-    fontSize: 30,
-    lineHeight: 34,
-    marginTop: -3,
+    color: theme.colors.primary[800],
+    fontSize: 28,
+    lineHeight: 32,
+    marginTop: -2,
   },
   brandMark: {
-    width: 46,
-    height: 46,
-    borderWidth: 2,
-    borderColor: COLORS.gold,
-    borderRadius: 14,
+    width: 56,
+    height: 56,
+    borderWidth: 3,
+    borderColor: theme.colors.accent[600],
+    borderRadius: theme.borderRadius.xl,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 8,
+    marginBottom: theme.space.md,
     position: "relative",
+    backgroundColor: theme.colors.accent[50],
   },
   brandMarkText: {
-    color: COLORS.gold,
-    fontSize: 27,
-    fontWeight: "800",
+    color: theme.colors.accent[600],
+    fontSize: 32,
+    fontWeight: theme.typography.fontWeight.extrabold,
   },
   brandMarkDot: {
     position: "absolute",
-    width: 6,
-    height: 6,
-    backgroundColor: COLORS.gold,
-    borderRadius: 2,
-    top: 6,
-    right: 6,
+    width: 8,
+    height: 8,
+    backgroundColor: theme.colors.accent[600],
+    borderRadius: theme.borderRadius.full,
+    top: 8,
+    right: 8,
   },
   brandName: {
-    color: COLORS.white,
-    fontSize: 25,
-    fontWeight: "800",
+    color: theme.colors.primary[800],
+    fontSize: theme.typography.fontSize["3xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
     letterSpacing: 5,
   },
   tagline: {
-    color: COLORS.gold,
-    fontSize: 9,
+    color: theme.colors.accent[600],
+    fontSize: theme.typography.fontSize.xs,
     letterSpacing: 2.5,
-    marginTop: 6,
+    marginTop: theme.space.md,
   },
   card: {
-    backgroundColor: COLORS.white,
-    marginHorizontal: 20,
-    marginTop: -20,
-    borderRadius: 24,
-    padding: 23,
+    marginHorizontal: theme.space.xl,
+    marginTop: -theme.space.xl,
+    borderRadius: theme.borderRadius["3xl"],
+    padding: theme.space.xl,
     borderWidth: 1,
-    borderColor: "#EEF0F3",
-    shadowColor: "#071321",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.08,
-    shadowRadius: 20,
-    elevation: 4,
+    borderColor: theme.colors.border.main,
+    ...theme.shadows.lg,
   },
   eyebrow: {
-    color: COLORS.gold,
-    fontSize: 11,
-    fontWeight: "800",
+    color: theme.colors.accent[600],
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.extrabold,
     letterSpacing: 2,
-    marginBottom: 8,
+    marginBottom: theme.space.md,
   },
   title: {
-    color: COLORS.navy,
-    fontSize: 28,
-    fontWeight: "800",
+    color: theme.colors.primary[800],
+    fontSize: theme.typography.fontSize["3xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
     letterSpacing: -0.7,
   },
   subtitle: {
-    color: COLORS.muted,
-    fontSize: 13,
-    lineHeight: 20,
-    marginTop: 8,
-    marginBottom: 24,
-  },
-  field: {
-    marginBottom: 18,
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.base,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.base,
+    marginTop: theme.space.md,
+    marginBottom: theme.space["2xl"],
   },
   fieldLabel: {
-    color: COLORS.navy,
-    fontSize: 10,
-    fontWeight: "800",
+    color: theme.colors.text.primary,
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.extrabold,
     letterSpacing: 1.1,
-    marginBottom: 9,
+    marginBottom: theme.space.sm,
   },
   roleSelector: {
     flexDirection: "row",
-    backgroundColor: "#F1F3F6",
-    borderRadius: 12,
-    padding: 4,
-    marginBottom: 23,
+    backgroundColor: theme.colors.neutral[100],
+    borderRadius: theme.borderRadius.xl,
+    padding: theme.space.xs,
+    marginBottom: theme.space.xl,
   },
   roleButton: {
     flex: 1,
     alignItems: "center",
-    paddingVertical: 12,
-    borderRadius: 9,
+    paddingVertical: theme.space.md,
+    borderRadius: theme.borderRadius.lg,
   },
   roleButtonSelected: {
-    backgroundColor: COLORS.navy,
+    backgroundColor: theme.colors.primary[800],
+    ...theme.shadows.sm,
   },
   roleText: {
-    color: COLORS.muted,
-    fontSize: 14,
-    fontWeight: "600",
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.bold,
   },
   roleTextSelected: {
-    color: COLORS.white,
+    color: theme.colors.text.inverse,
   },
-  input: {
-    minHeight: 52,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    color: COLORS.text,
-    fontSize: 14,
-    backgroundColor: COLORS.white,
-  },
-  passwordContainer: {
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-  },
-  passwordInput: {
-    flex: 1,
-    color: COLORS.text,
-    fontSize: 14,
-    paddingVertical: 13,
-  },
-  showText: {
-    color: COLORS.navy,
-    fontSize: 10,
-    fontWeight: "800",
-    paddingLeft: 8,
-  },
-  primaryButton: {
-    minHeight: 55,
-    backgroundColor: COLORS.gold,
-    borderRadius: 13,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 4,
-  },
-  buttonPressed: {
-    opacity: 0.82,
-    transform: [{ scale: 0.99 }],
-  },
-  primaryButtonText: {
-    color: COLORS.navy,
-    fontSize: 15,
-    fontWeight: "800",
-  },
-  buttonArrow: {
-    color: COLORS.navy,
-    fontSize: 21,
-    fontWeight: "700",
-    marginLeft: 12,
+  submitButton: {
+    marginTop: theme.space.md,
   },
   signInRow: {
     flexDirection: "row",
     justifyContent: "center",
     flexWrap: "wrap",
-    marginTop: 23,
+    marginTop: theme.space.xl,
   },
   signInPrompt: {
-    color: COLORS.muted,
-    fontSize: 12,
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.sm,
   },
   signInLink: {
-    color: COLORS.navy,
-    fontSize: 12,
-    fontWeight: "800",
+    color: theme.colors.primary[800],
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.extrabold,
   },
   terms: {
-    color: COLORS.muted,
-    fontSize: 10,
-    lineHeight: 17,
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.xs,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.xs,
     textAlign: "center",
-    marginTop: 20,
+    marginTop: theme.space.lg,
   },
   termsLink: {
-    color: COLORS.navy,
-    fontWeight: "700",
+    color: theme.colors.primary[800],
+    fontWeight: theme.typography.fontWeight.bold,
   },
   footer: {
-    color: COLORS.muted,
-    fontSize: 9,
-    fontWeight: "700",
+    color: theme.colors.text.quaternary,
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
     letterSpacing: 1.7,
     textAlign: "center",
-    marginTop: 25,
+    marginTop: theme.space["2xl"],
+  },
+  showText: {
+    color: theme.colors.primary[600],
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.extrabold,
   },
 });

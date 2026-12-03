@@ -28,10 +28,6 @@ export default function EditPropertyScreen() {
   const [pincode, setPincode] = useState("");
   const [description, setDescription] = useState("");
 
-  useEffect(() => {
-    loadProperty();
-  }, [propertyId]);
-
   const loadProperty = async () => {
     try {
       if (!propertyId) {
@@ -75,6 +71,10 @@ export default function EditPropertyScreen() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    loadProperty();
+  }, [propertyId, loadProperty]);
 
   const handleSave = async () => {
     if (!propertyId) {

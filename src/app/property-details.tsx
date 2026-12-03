@@ -85,6 +85,7 @@ export default function PropertyDetailsScreen() {
 
   const loadProperty = useCallback(async () => {
     if (!id) {
+      await Promise.resolve();
       setProperty(null);
       setError("No property was selected. Please return to the listings.");
       setLoading(false);
@@ -126,7 +127,15 @@ export default function PropertyDetailsScreen() {
   }, [id]);
 
   useEffect(() => {
-    loadProperty();
+    let cancelled = false;
+    loadProperty().then(() => {
+      if (!cancelled) {
+        // State updates handled inside loadProperty
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [loadProperty]);
 
   if (loading) {

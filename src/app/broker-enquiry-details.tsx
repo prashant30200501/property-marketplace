@@ -1,6 +1,6 @@
 
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
     ActivityIndicator,
     Pressable,
@@ -24,34 +24,50 @@ export default function BrokerEnquiryDetailsScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const loadEnquiry = useCallback(async () => {
-    if (!enquiryId || Array.isArray(enquiryId)) {
-      setError("Invalid enquiry ID.");
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    setError("");
-
-    try {
-      const data = await getBrokerEnquiry(enquiryId);
-      setEnquiry(data);
-    } catch (err) {
-      setEnquiry(null);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load enquiry."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [enquiryId]);
-
   useEffect(() => {
-  loadEnquiry();
-}, [loadEnquiry]);
+    let cancelled = false;
+
+    async function fetchEnquiry() {
+      if (!enquiryId || Array.isArray(enquiryId)) {
+        if (!cancelled) {
+          setError("Invalid enquiry ID.");
+          setLoading(false);
+        }
+        return;
+      }
+
+      if (!cancelled) {
+        setLoading(true);
+        setError("");
+      }
+
+      try {
+        const data = await getBrokerEnquiry(enquiryId);
+        if (!cancelled) {
+          setEnquiry(data);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setEnquiry(null);
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Unable to load enquiry."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchEnquiry();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [enquiryId]);
 
   if (loading) {
     return (

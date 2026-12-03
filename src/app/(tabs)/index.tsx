@@ -1,8 +1,5 @@
-
-
 import { GoogleSignin, statusCodes } from "@react-native-google-signin/google-signin";
 import { useRouter } from "expo-router";
-
 import { useEffect, useState } from "react";
 import {
   Alert,
@@ -14,7 +11,6 @@ import {
   StatusBar,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import {
@@ -22,224 +18,195 @@ import {
   loginUser,
   loginWithGoogle,
 } from "../../services/api";
-const COLORS = {
-  navy: "#0D1B2A",
-  navyLight: "#172A40",
-  gold: "#D4A017",
-  goldLight: "#E8BD4A",
-  background: "#F7F8FA",
-  white: "#FFFFFF",
-  text: "#17212F",
-  muted: "#7B8491",
-  border: "#E3E7ED",
-};
+import { theme } from "../../constants/theme";
+import { Button } from "../../components/ui/Button";
+import { Input } from "../../components/ui/Input";
+import { Card } from "../../components/ui/Card";
 
 type Role = "Customer" | "Broker";
-type LoginMethod = "Phone" | "Email";
 
 export default function LoginScreen() {
   const [role, setRole] = useState<Role>("Customer");
-
-  // Unified login field: phone number or email
   const [identifier, setIdentifier] = useState("");
-
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
-
-  
   const [showPassword, setShowPassword] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [emailError, setEmailError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
 
   const router = useRouter();
 
-  const [googleLoading, setGoogleLoading] = useState(false);
-
-
   useEffect(() => {
-  GoogleSignin.configure({
-    webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-    scopes: ["profile", "email"],
-  });
-}, []);
-
- const handleGoogleLogin = async () => {
-  if (role !== "Customer") {
-    Alert.alert(
-      "Customer sign-in only",
-      "Google sign-in is available for customers. Brokers should use email and password."
-    );
-    return;
-  }
-
-  try {
-    setGoogleLoading(true);
-
-    await GoogleSignin.hasPlayServices({
-      showPlayServicesUpdateDialog: true,
+    GoogleSignin.configure({
+      webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+      scopes: ["profile", "email"],
     });
+  }, []);
 
-    await GoogleSignin.signIn();
-
-    const tokens = await GoogleSignin.getTokens();
-    const idToken = tokens.idToken;
-
-    if (!idToken) {
-      throw new Error("Google did not return an ID token.");
-    }
-
-    const data = await loginWithGoogle(idToken);
-
-    if (data.role !== "customer") {
+  const handleGoogleLogin = async () => {
+    if (role !== "Customer") {
       Alert.alert(
-        "Sign-in unavailable",
-        "Google sign-in is only available for customer accounts."
+        "Customer sign-in only",
+        "Google sign-in is available for customers. Brokers should use email and password."
       );
       return;
     }
 
-   const user = await getCurrentUser();
+    try {
+      setGoogleLoading(true);
 
-Alert.alert(
-  "Your Nestora Account",
-  JSON.stringify(user, null, 2)
-);
+      await GoogleSignin.hasPlayServices({
+        showPlayServicesUpdateDialog: true,
+      });
 
-router.replace("/customer");
-  } catch (error: any) {
-    console.error("Google sign-in failed:", error);
+      await GoogleSignin.signIn();
 
-    if (error.code === statusCodes.SIGN_IN_CANCELLED) {
-      return;
+      const tokens = await GoogleSignin.getTokens();
+      const idToken = tokens.idToken;
+
+      if (!idToken) {
+        throw new Error("Google did not return an ID token.");
+      }
+
+      const data = await loginWithGoogle(idToken);
+
+      if (data.role !== "customer") {
+        Alert.alert(
+          "Sign-in unavailable",
+          "Google sign-in is only available for customer accounts."
+        );
+        return;
+      }
+
+      const user = await getCurrentUser();
+
+      Alert.alert(
+        "Your Nestora Account",
+        JSON.stringify(user, null, 2)
+      );
+
+      router.replace("/customer");
+    } catch (error: any) {
+      console.error("Google sign-in failed:", error);
+
+      if (error.code === statusCodes.SIGN_IN_CANCELLED) {
+        return;
+      }
+
+      Alert.alert(
+        "Google sign-in failed",
+        error.message ?? "Please try again."
+      );
+    } finally {
+      setGoogleLoading(false);
     }
-
-    Alert.alert(
-      "Google sign-in failed",
-      error.message ?? "Please try again."
-    );
-  } finally {
-    setGoogleLoading(false);
-  }
-};
+  };
 
   // Automatically identify phone number vs email
   const isEmail = identifier.trim().includes("@");
 
   const handleRoleChange = (newRole: Role) => {
     setRole(newRole);
-  
     setOtp("");
     setOtpSent(false);
+    setEmailError("");
+    setPasswordError("");
   };
 
   const handleLogin = async () => {
+    setEmailError("");
+    setPasswordError("");
 
-
-
-  if (!identifier.trim()) {
-    
-    Alert.alert(
-      "Missing details",
-      "Please enter your phone number or email."
-    );
-    return;
-  }
-
-  if (isEmail) {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier.trim())) {
-      Alert.alert("Invalid email", "Please enter a valid email address.");
+    if (!identifier.trim()) {
+      Alert.alert("Missing details", "Please enter your phone number or email.");
       return;
     }
 
-    if (!password.trim()) {
-      Alert.alert(
-        "Password required",
-        "Please enter your Nestora password."
-      );
-      return;
-    }
-
-    try {
-      const data = await loginUser(
-        identifier.trim().toLowerCase(),
-        password
-      );
-
-      // Make sure the selected role matches the backend role.
-      const backendRole =
-        data.role === "broker" ? "Broker" : "Customer";
-
-      if (backendRole !== role) {
-        Alert.alert(
-          "Role mismatch",
-          `This account is registered as ${backendRole}. Please select ${backendRole} to continue.`
-        );
+    if (isEmail) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier.trim())) {
+        setEmailError("Please enter a valid email address.");
         return;
       }
 
-      Alert.alert(
-        "Welcome back",
-        "You have successfully signed in.",
-        [
-          {
-            text: "Continue",
-            onPress: () =>
-              router.replace(
-                backendRole === "Customer"
-                  ? "/customer"
-                  : "/broker-home"
-              ),
-          },
-        ]
-      );
-    } catch (error) {
-      console.error("Login failed:", error);
+      if (!password.trim()) {
+        setPasswordError("Please enter your Nestora password.");
+        return;
+      }
 
-      Alert.alert(
-        "Login failed",
-        "Invalid email or password. Please try again."
-      );
+      try {
+        const data = await loginUser(identifier.trim().toLowerCase(), password);
+
+        // Make sure the selected role matches the backend role.
+        const backendRole = data.role === "broker" ? "Broker" : "Customer";
+
+        if (backendRole !== role) {
+          Alert.alert(
+            "Role mismatch",
+            `This account is registered as ${backendRole}. Please select ${backendRole} to continue.`
+          );
+          return;
+        }
+
+        Alert.alert(
+          "Welcome back",
+          "You have successfully signed in.",
+          [
+            {
+              text: "Continue",
+              onPress: () =>
+                router.replace(
+                  backendRole === "Customer" ? "/customer" : "/broker-home"
+                ),
+            },
+          ]
+        );
+      } catch (error) {
+        console.error("Login failed:", error);
+
+        Alert.alert(
+          "Login failed",
+          "Invalid email or password. Please try again."
+        );
+      }
+
+      return;
     }
 
-    return;
-  }
+    // Phone login remains temporary until OTP backend is implemented.
+    if (!/^\+?[\d\s()-]{7,}$/.test(identifier.trim())) {
+      Alert.alert(
+        "Invalid phone number",
+        "Please enter a valid phone number or email address."
+      );
+      return;
+    }
 
-  // Phone login remains temporary until OTP backend is implemented.
-  if (!/^\+?[\d\s()-]{7,}$/.test(identifier.trim())) {
-    Alert.alert(
-      "Invalid phone number",
-      "Please enter a valid phone number or email address."
+    if (!otpSent) {
+      setOtpSent(true);
+
+      Alert.alert(
+        "OTP preview",
+        "The OTP interface is ready. Actual SMS delivery will be added later."
+      );
+
+      return;
+    }
+
+    if (!otp.trim()) {
+      Alert.alert("Missing OTP", "Please enter the OTP.");
+      return;
+    }
+
+    router.replace(
+      role === "Customer" ? "/customer-home" : "/broker-home"
     );
-    return;
-  }
-
-  if (!otpSent) {
-    setOtpSent(true);
-
-    Alert.alert(
-      "OTP preview",
-      "The OTP interface is ready. Actual SMS delivery will be added later."
-    );
-
-    return;
-  }
-
-  if (!otp.trim()) {
-    Alert.alert("Missing OTP", "Please enter the OTP.");
-    return;
-  }
-
-  router.replace(
-    role === "Customer"
-      ? "/customer-home"
-      : "/broker-home"
-  );
-};
-
-  // Keep your existing return (...) here for now.
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.navy} />
+      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background.primary} />
 
       <KeyboardAvoidingView
         style={styles.keyboardView}
@@ -258,13 +225,11 @@ router.replace("/customer");
             </View>
 
             <Text style={styles.brandName}>NESTORA</Text>
-            <Text style={styles.brandTagline}>
-              FIND YOUR PERFECT HOME
-            </Text>
+            <Text style={styles.brandTagline}>FIND YOUR PERFECT HOME</Text>
           </View>
 
           {/* Login card */}
-          <View style={styles.loginCard}>
+          <Card variant="elevated" style={styles.loginCard}>
             <View style={styles.headingContainer}>
               <Text style={styles.eyebrow}>WELCOME BACK</Text>
               <Text style={styles.heading}>Find your place.</Text>
@@ -301,154 +266,139 @@ router.replace("/customer");
               })}
             </View>
 
+            {/* Phone or Email */}
+            <Input
+              label="Phone Number or Email"
+              placeholder="Enter phone number or email"
+              value={identifier}
+              onChangeText={(value) => {
+                setIdentifier(value);
+                setOtpSent(false);
+                setOtp("");
+                setEmailError("");
+              }}
+              size="lg"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              error={emailError}
+              leftIcon={isEmail ? (
+                <Text style={styles.inputIcon}>✉</Text>
+              ) : (
+                <Text style={styles.inputIcon}>☎</Text>
+              )}
+            />
 
+            {/* Email password */}
+            {isEmail && (
+              <>
+                <View style={styles.passwordLabelRow}>
+                  <Text style={styles.fieldLabel}>PASSWORD</Text>
 
-{/* Phone or Email */}
-<Text style={styles.fieldLabel}>PHONE NUMBER OR EMAIL</Text>
+                  <Pressable
+                    onPress={() =>
+                      Alert.alert(
+                        "Forgot password",
+                        "Password recovery will be added later."
+                      )
+                    }
+                  >
+                    <Text style={styles.forgotText}>Forgot password?</Text>
+                  </Pressable>
+                </View>
 
-<View style={styles.inputContainer}>
-  <Text style={styles.inputIcon}>
-    {isEmail ? "✉" : "☎"}
-  </Text>
+                <Input
+                  label=""
+                  placeholder="Enter your password"
+                  value={password}
+                  onChangeText={(value) => {
+                    setPassword(value);
+                    setPasswordError("");
+                  }}
+                  size="lg"
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                  autoComplete="current-password"
+                  error={passwordError}
+                  leftIcon={<Text style={styles.inputIcon}>▣</Text>}
+                  rightIcon={
+                    <Pressable
+                      onPress={() => setShowPassword(!showPassword)}
+                      hitSlop={10}
+                    >
+                      <Text style={styles.showPassword}>
+                        {showPassword ? "HIDE" : "SHOW"}
+                      </Text>
+                    </Pressable>
+                  }
+                />
+              </>
+            )}
 
-  <TextInput
-    style={styles.input}
-    placeholder="Enter phone number or email"
-    placeholderTextColor={COLORS.muted}
-    value={identifier}
-    onChangeText={(value) => {
-      setIdentifier(value);
-      setOtpSent(false);
-      setOtp("");
-    }}
-    keyboardType="email-address"
-    autoCapitalize="none"
-    autoCorrect={false}
-    accessibilityLabel="Phone number or email"
-  />
-</View>
+            {/* Phone OTP */}
+            {!isEmail && otpSent && (
+              <>
+                <Text style={styles.fieldLabel}>ONE-TIME PASSWORD</Text>
 
-{/* Email password */}
-{isEmail && (
-  <>
-    <View style={styles.passwordLabelRow}>
-      <Text style={styles.fieldLabel}>PASSWORD</Text>
+                <Input
+                  label=""
+                  placeholder="Enter 6-digit OTP"
+                  value={otp}
+                  onChangeText={setOtp}
+                  size="lg"
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  leftIcon={<Text style={styles.inputIcon}>✉</Text>}
+                />
+              </>
+            )}
 
-      <Pressable
-        onPress={() =>
-          Alert.alert(
-            "Forgot password",
-            "Password recovery will be added later."
-          )
-        }
-      >
-        <Text style={styles.forgotText}>Forgot password?</Text>
-      </Pressable>
-    </View>
+            {/* Continue button */}
+            <Button
+              title={isEmail
+                ? "Sign In"
+                : otpSent
+                ? "Verify OTP"
+                : "Send OTP"}
+              variant="accent"
+              size="lg"
+              fullWidth
+              onPress={handleLogin}
+              style={styles.signInButton}
+            />
 
-    <View style={styles.inputContainer}>
-      <Text style={styles.inputIcon}>▣</Text>
+            {/* Google sign-in */}
+            <Button
+              title={googleLoading ? "Signing in..." : "Continue with Google"}
+              variant="outline"
+              size="lg"
+              fullWidth
+              onPress={handleGoogleLogin}
+              disabled={role !== "Customer" || googleLoading}
+              leftIcon={<Text style={styles.googleG}>G</Text>}
+              style={styles.googleButton}
+            />
 
-      <TextInput
-        style={styles.input}
-        placeholder="Enter your password"
-        placeholderTextColor={COLORS.muted}
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry={!showPassword}
-        autoCapitalize="none"
-        autoComplete="current-password"
-        accessibilityLabel="Password"
-      />
-
-      <Pressable
-        onPress={() => setShowPassword(!showPassword)}
-        hitSlop={10}
-      >
-        <Text style={styles.showPassword}>
-          {showPassword ? "HIDE" : "SHOW"}
-        </Text>
-      </Pressable>
-    </View>
-  </>
-)}
-
-{/* Phone OTP */}
-{!isEmail && otpSent && (
-  <>
-    <Text style={styles.fieldLabel}>ONE-TIME PASSWORD</Text>
-
-    <View style={styles.inputContainer}>
-      <Text style={styles.inputIcon}>✉</Text>
-
-      <TextInput
-        style={styles.input}
-        placeholder="Enter 6-digit OTP"
-        placeholderTextColor={COLORS.muted}
-        value={otp}
-        onChangeText={setOtp}
-        keyboardType="number-pad"
-        maxLength={6}
-        accessibilityLabel="One-time password"
-      />
-    </View>
-  </>
-)}
-
-{/* Continue button */}
-<Pressable
-  onPress={handleLogin}
-  style={({ pressed }) => [
-    styles.signInButton,
-    pressed && styles.buttonPressed,
-  ]}
->
-  <Text style={styles.signInText}>
-    {isEmail
-      ? "Sign In"
-      : otpSent
-        ? "Verify OTP"
-        : "Send OTP"}
-  </Text>
-
-  <Text style={styles.buttonArrow}>→</Text>
-</Pressable>
-
-{/* Google sign-in */}
-<Pressable
-  onPress={handleGoogleLogin}
-  disabled={role !== "Customer" || googleLoading}
-  style={({ pressed }) => [
-    styles.googleButton,
-    pressed && styles.buttonPressed,
-    (role !== "Customer" || googleLoading) && { opacity: 0.5 },
-  ]}
-
->
-  <Text style={styles.googleG}>G</Text>
- <Text style={styles.googleButtonText}>
-  {googleLoading ? "Signing in..." : "Continue with Google"}
-</Text>
-</Pressable>
             <View style={styles.dividerRow}>
               <View style={styles.divider} />
               <Text style={styles.dividerText}>NEW TO NESTORA?</Text>
               <View style={styles.divider} />
             </View>
 
-            <Pressable
-              style={styles.createAccountButton}
+            <Button
+              title="Create an account"
+              variant="ghost"
+              size="lg"
+              fullWidth
               onPress={() => router.push("/register")}
-            >
-              <Text style={styles.createAccountText}>Create an account</Text>
-            </Pressable>
+              style={styles.createAccountButton}
+            />
 
             <Text style={styles.termsText}>
               By continuing, you agree to our{" "}
               <Text style={styles.termsLink}>Terms of Service</Text> and{" "}
               <Text style={styles.termsLink}>Privacy Policy</Text>.
             </Text>
-          </View>
+          </Card>
 
           <Text style={styles.footerText}>
             YOUR NEXT CHAPTER STARTS AT HOME
@@ -462,269 +412,192 @@ router.replace("/customer");
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.navy,
+    backgroundColor: theme.colors.background.primary,
   },
   keyboardView: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
-    backgroundColor: COLORS.background,
-    paddingBottom: 24,
+    paddingBottom: theme.space["3xl"],
   },
   brandHeader: {
-    backgroundColor: COLORS.navy,
     alignItems: "center",
-    paddingTop: 30,
-    paddingBottom: 42,
-    borderBottomLeftRadius: 30,
-    borderBottomRightRadius: 30,
+    paddingTop: theme.space["3xl"],
+    paddingBottom: theme.space["3xl"],
   },
   brandMark: {
-    width: 54,
-    height: 54,
-    borderWidth: 2,
-    borderColor: COLORS.gold,
-    borderRadius: 16,
+    width: 60,
+    height: 60,
+    borderWidth: 3,
+    borderColor: theme.colors.accent[600],
+    borderRadius: theme.borderRadius["3xl"],
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 10,
+    marginBottom: theme.space.md,
     position: "relative",
+    backgroundColor: theme.colors.accent[50],
   },
   brandMarkText: {
-    color: COLORS.gold,
-    fontSize: 32,
-    fontWeight: "800",
-    lineHeight: 38,
+    color: theme.colors.accent[600],
+    fontSize: theme.typography.fontSize["4xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
+    lineHeight: 44,
   },
   brandMarkDot: {
     position: "absolute",
-    width: 7,
-    height: 7,
-    backgroundColor: COLORS.gold,
-    borderRadius: 2,
+    width: 8,
+    height: 8,
+    backgroundColor: theme.colors.accent[600],
+    borderRadius: theme.borderRadius.full,
     top: 8,
     right: 8,
   },
   brandName: {
-    color: COLORS.white,
-    fontSize: 27,
-    fontWeight: "800",
+    color: theme.colors.primary[800],
+    fontSize: theme.typography.fontSize["3xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
     letterSpacing: 5,
   },
   brandTagline: {
-    color: COLORS.gold,
-    fontSize: 9,
+    color: theme.colors.accent[600],
+    fontSize: theme.typography.fontSize.xs,
     letterSpacing: 3,
-    marginTop: 7,
+    marginTop: theme.space.md,
   },
   loginCard: {
-    backgroundColor: COLORS.white,
-    marginHorizontal: 20,
-    marginTop: -20,
-    borderRadius: 24,
-    padding: 24,
+    marginHorizontal: theme.space.xl,
+    marginTop: -theme.space.xl,
+    borderRadius: theme.borderRadius["4xl"],
+    padding: theme.space.xl,
     borderWidth: 1,
-    borderColor: "#EEF0F3",
-    shadowColor: "#071321",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.08,
-    shadowRadius: 20,
-    elevation: 4,
+    borderColor: theme.colors.border.main,
+    ...theme.shadows.lg,
   },
   headingContainer: {
-    marginBottom: 25,
+    marginBottom: theme.space.xl,
   },
   eyebrow: {
-    color: COLORS.gold,
-    fontSize: 11,
-    fontWeight: "800",
+    color: theme.colors.accent[600],
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.extrabold,
     letterSpacing: 2,
-    marginBottom: 9,
+    marginBottom: theme.space.md,
   },
   heading: {
-    color: COLORS.navy,
-    fontSize: 29,
-    fontWeight: "800",
+    color: theme.colors.primary[800],
+    fontSize: theme.typography.fontSize["4xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
     letterSpacing: -0.8,
+    lineHeight: theme.typography.fontSize["4xl"] * 1.1,
   },
   subtitle: {
-    color: COLORS.muted,
-    fontSize: 14,
-    lineHeight: 21,
-    marginTop: 8,
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.base,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.base,
+    marginTop: theme.space.md,
   },
   fieldLabel: {
-    color: COLORS.navy,
-    fontSize: 10,
-    fontWeight: "800",
+    color: theme.colors.text.primary,
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.extrabold,
     letterSpacing: 1.2,
-    marginBottom: 10,
+    marginBottom: theme.space.sm,
   },
   roleSelector: {
     flexDirection: "row",
-    backgroundColor: "#F1F3F6",
-    borderRadius: 13,
-    padding: 4,
-    marginBottom: 24,
+    backgroundColor: theme.colors.neutral[100],
+    borderRadius: theme.borderRadius.xl,
+    padding: theme.space.xs,
+    marginBottom: theme.space["2xl"],
   },
   roleButton: {
     flex: 1,
-    paddingVertical: 12,
+    paddingVertical: theme.space.md,
     alignItems: "center",
-    borderRadius: 10,
+    borderRadius: theme.borderRadius.lg,
   },
   roleButtonSelected: {
-    backgroundColor: COLORS.navy,
+    backgroundColor: theme.colors.primary[800],
+    ...theme.shadows.sm,
   },
   roleButtonText: {
-    color: COLORS.muted,
-    fontSize: 14,
-    fontWeight: "600",
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.bold,
   },
   roleButtonTextSelected: {
-    color: COLORS.white,
-  },
-  inputContainer: {
-    minHeight: 54,
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    marginBottom: 22,
-    backgroundColor: COLORS.white,
-  },
-  inputIcon: {
-    color: COLORS.gold,
-    fontSize: 18,
-    width: 28,
-  },
-  input: {
-    flex: 1,
-    color: COLORS.text,
-    fontSize: 14,
-    paddingVertical: 14,
+    color: theme.colors.text.inverse,
   },
   passwordLabelRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    marginBottom: theme.space.md,
   },
   forgotText: {
-    color: COLORS.gold,
-    fontSize: 11,
-    fontWeight: "700",
-    marginBottom: 10,
-  },
-  showPassword: {
-    color: COLORS.navy,
-    fontSize: 10,
-    fontWeight: "800",
+    color: theme.colors.accent[600],
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.extrabold,
     letterSpacing: 0.5,
-    paddingLeft: 8,
   },
   signInButton: {
-    minHeight: 56,
-    backgroundColor: COLORS.gold,
-    borderRadius: 13,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 2,
-    shadowColor: COLORS.gold,
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.22,
-    shadowRadius: 9,
-    elevation: 3,
+    marginTop: theme.space.sm,
   },
-  buttonPressed: {
-    opacity: 0.82,
-    transform: [{ scale: 0.99 }],
-  },
-  signInText: {
-    color: COLORS.navy,
-    fontSize: 15,
-    fontWeight: "800",
-  },
-  buttonArrow: {
-    color: COLORS.navy,
-    fontSize: 21,
-    fontWeight: "700",
-    marginLeft: 12,
+  googleButton: {
+    marginTop: theme.space.md,
   },
   dividerRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginVertical: 24,
+    marginVertical: theme.space.xl,
   },
   divider: {
     flex: 1,
     height: 1,
-    backgroundColor: COLORS.border,
+    backgroundColor: theme.colors.border.main,
   },
   dividerText: {
-    color: COLORS.muted,
-    fontSize: 9,
-    fontWeight: "700",
+    color: theme.colors.text.quaternary,
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
     letterSpacing: 1.1,
-    marginHorizontal: 12,
+    marginHorizontal: theme.space.md,
   },
   createAccountButton: {
-    minHeight: 52,
-    borderWidth: 1.5,
-    borderColor: COLORS.navy,
-    borderRadius: 13,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  createAccountText: {
-    color: COLORS.navy,
-    fontSize: 14,
-    fontWeight: "700",
+    marginTop: theme.space.sm,
   },
   termsText: {
-    color: COLORS.muted,
-    fontSize: 10,
-    lineHeight: 17,
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.xs,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.xs,
     textAlign: "center",
-    marginTop: 20,
+    marginTop: theme.space.lg,
   },
   termsLink: {
-    color: COLORS.navy,
-    fontWeight: "700",
+    color: theme.colors.primary[800],
+    fontWeight: theme.typography.fontWeight.bold,
   },
   footerText: {
-    color: COLORS.muted,
-    fontSize: 9,
-    fontWeight: "700",
+    color: theme.colors.text.quaternary,
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
     letterSpacing: 2,
     textAlign: "center",
-    marginTop: 25,
+    marginTop: theme.space["2xl"],
   },
-    googleButton: {
-    minHeight: 54,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 13,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 14,
-    backgroundColor: COLORS.white,
-  },
-
   googleG: {
     color: "#4285F4",
-    fontSize: 20,
-    fontWeight: "800",
-    marginRight: 12,
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: theme.typography.fontWeight.extrabold,
+    marginRight: theme.space.md,
   },
-
-  googleButtonText: {
-    color: COLORS.text,
-    fontSize: 14,
-    fontWeight: "700",
+  inputIcon: {
+    fontSize: 20,
+  },
+  showPassword: {
+    color: theme.colors.primary[600],
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.extrabold,
   },
 });

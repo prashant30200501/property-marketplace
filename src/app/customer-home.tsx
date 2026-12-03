@@ -2,23 +2,21 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Image,
-    Modal,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  ActivityIndicator,
+  Alert,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 import { getProperties, getPropertyPhotos } from "../services/api";
+import { theme } from "../constants/theme";
+import { PropertyCard, type PropertyData } from "../components/ui/PropertyCard";
+import { Button } from "../components/ui/Button";
+import { Input } from "../components/ui/Input";
 
-const GREEN = "#173F35";
-const LIGHT_GREEN = "#E5EDE7";
-const BACKGROUND = "#F8F8F5";
-const MUTED = "#788078";
 const PIN_KEY = "nestora_customer_pincode";
 const SAVED_KEY = "nestora_saved_properties";
 
@@ -45,6 +43,7 @@ export default function CustomerHomeScreen() {
   const [locationModal, setLocationModal] = useState(false);
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [listingType, setListingType] = useState<"Buy" | "Rent">("Buy");
+  const [showSavedOnly, setShowSavedOnly] = useState(false);
 
   useEffect(() => {
     void loadHomeData();
@@ -101,9 +100,11 @@ export default function CustomerHomeScreen() {
         !pincode.trim() ||
         String(property.pincode ?? "") === pincode.trim();
 
-      return matchesSearch && matchesPin;
+      const matchesSaved = !showSavedOnly || savedIds.includes(String(property.id));
+
+      return matchesSearch && matchesPin && matchesSaved;
     });
-  }, [properties, pincode, search]);
+  }, [properties, pincode, search, savedIds, showSavedOnly]);
 
   async function savePincode() {
     const value = draftPincode.trim();
@@ -136,6 +137,32 @@ export default function CustomerHomeScreen() {
     return `₹${amount.toLocaleString("en-IN")}`;
   }
 
+  function mapPropertyToCardData(property: Property): PropertyData {
+    const isCommercial = property.property_type?.toLowerCase() === "commercial";
+    return {
+      id: String(property.id),
+      title: property.title,
+      location: property.address || "Location not provided",
+      price: formatPrice(property.price),
+      type: property.property_type || "Property",
+      propertyType: isCommercial ? "commercial" : "residential",
+      listingType: listingType,
+      status: "available" as const,
+      coverPhotoUrl: property.coverPhotoUrl,
+      emoji: isCommercial ? "🏬" : "🏡",
+      saved: savedIds.includes(String(property.id)),
+      onSaveToggle: toggleSaved,
+      onPress: () =>
+        router.push({
+          pathname: "/property-details",
+          params: { id: String(property.id) },
+        }),
+      details: property.description,
+    };
+  }
+
+  const cardProperties = filteredProperties.map(mapPropertyToCardData);
+
   return (
     <View style={styles.screen}>
       <ScrollView
@@ -144,6 +171,7 @@ export default function CustomerHomeScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        {/* Header */}
         <View style={styles.header}>
           <View>
             <Text style={styles.brand}>NESTORA</Text>
@@ -159,202 +187,169 @@ export default function CustomerHomeScreen() {
           </Pressable>
         </View>
 
+        {/* Location Selector */}
         <Pressable
-          style={styles.location}
+          style={styles.locationCard}
           onPress={() => {
             setDraftPincode(pincode);
             setLocationModal(true);
           }}
         >
-          <Text style={styles.locationIcon}>⌖</Text>
+          <View style={styles.locationIconWrapper}>
+            <Text style={styles.locationIcon}>⌖</Text>
+          </View>
           <View style={styles.locationText}>
             <Text style={styles.locationLabel}>YOUR LOCATION</Text>
             <Text style={styles.locationValue}>
               {pincode ? `PIN code ${pincode}` : "Choose your PIN code"}
             </Text>
           </View>
-          <Text style={styles.changeLocation}>Change⌄</Text>
+          <Text style={styles.changeLocation}>Change</Text>
         </Pressable>
 
-        <Text style={styles.heading}>
-          Find a home{"\n"}you'll love.
-        </Text>
-        <Text style={styles.intro}>
-          Explore properties in your preferred neighbourhood.
-        </Text>
+        {/* Main Heading */}
+        <Text style={styles.heading}>Find a home you&apos;ll love.</Text>
+        <Text style={styles.intro}>Explore properties in your preferred neighbourhood.</Text>
 
-        <View style={styles.searchBox}>
-          <Text style={styles.searchIcon}>⌕</Text>
-          <TextInput
-            style={styles.searchInput}
+        {/* Search Bar */}
+        <View style={styles.searchWrapper}>
+          <Input
             placeholder="Locality, property, or PIN code"
-            placeholderTextColor="#929890"
             value={search}
             onChangeText={setSearch}
-            returnKeyType="search"
+            leftIcon={<Text style={styles.searchIcon}>⌕</Text>}
+            rightIcon={search.length > 0 ? (
+              <Pressable onPress={() => setSearch("")} hitSlop={10}>
+                <Text style={styles.clearIcon}>×</Text>
+              </Pressable>
+            ) : null}
+            size="md"
           />
-          {search.length > 0 && (
-            <Pressable onPress={() => setSearch("")}>
-              <Text style={styles.clearSearch}>×</Text>
-            </Pressable>
-          )}
         </View>
 
-        <View style={styles.segment}>
-          {(["Buy", "Rent"] as const).map((item) => (
-            <Pressable
-              key={item}
-              onPress={() => setListingType(item)}
-              style={[
-                styles.segmentButton,
-                listingType === item && styles.segmentSelected,
-              ]}
-            >
-              <Text
+        {/* Buy/Rent Segment */}
+        <View style={styles.segmentContainer}>
+          <View style={styles.segment}>
+            {(["Buy", "Rent"] as const).map((item) => (
+              <Pressable
+                key={item}
+                onPress={() => {
+                  setListingType(item);
+                  setShowSavedOnly(false);
+                }}
                 style={[
-                  styles.segmentText,
-                  listingType === item && styles.segmentTextSelected,
+                  styles.segmentButton,
+                  listingType === item && styles.segmentSelected,
                 ]}
               >
-                {item === "Buy" ? "Buy a property" : "Rent a property"}
-              </Text>
-            </Pressable>
-          ))}
+                <Text
+                  style={[
+                    styles.segmentText,
+                    listingType === item && styles.segmentTextSelected,
+                  ]}
+                >
+                  {item === "Buy" ? "Buy a property" : "Rent a property"}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
         </View>
 
+        {/* Section Header with View All & Saved Filter */}
         <View style={styles.sectionHeader}>
           <View>
             <Text style={styles.sectionTitle}>
-              {pincode ? "Homes near you" : "Explore properties"}
+              {showSavedOnly
+                ? "Saved properties"
+                : pincode
+                ? "Homes near you"
+                : "Explore properties"}
             </Text>
             <Text style={styles.sectionSubtitle}>
-              {pincode
+              {showSavedOnly
+                ? "Your bookmarked listings"
+                : pincode
                 ? `Listings matching PIN code ${pincode}`
                 : "Find your next favourite place"}
             </Text>
           </View>
-          <Pressable onPress={() => router.push("/customer/explore")}>
-            <Text style={styles.viewAll}>View all →</Text>
-          </Pressable>
+          <View style={styles.sectionActions}>
+            <Pressable
+              onPress={() => setShowSavedOnly(!showSavedOnly)}
+              style={[
+                styles.filterToggle,
+                showSavedOnly && styles.filterToggleActive,
+              ]}
+            >
+              <Text style={styles.filterToggleText}>♡ Saved</Text>
+            </Pressable>
+            {!showSavedOnly && (
+              <Pressable onPress={() => router.push("/customer/explore")}>
+                <Text style={styles.viewAll}>View all →</Text>
+              </Pressable>
+            )}
+          </View>
         </View>
 
+        {/* Properties List */}
         {loading ? (
           <View style={styles.stateCard}>
-            <ActivityIndicator size="large" color={GREEN} />
+            <ActivityIndicator size="large" color={theme.colors.primary[800]} />
             <Text style={styles.stateText}>Finding properties for you…</Text>
           </View>
         ) : error ? (
           <View style={styles.stateCard}>
             <Text style={styles.stateTitle}>Couldn't load listings</Text>
             <Text style={styles.stateText}>{error}</Text>
-            <Pressable style={styles.retryButton} onPress={loadHomeData}>
-              <Text style={styles.retryText}>Try again</Text>
-            </Pressable>
+            <Button title="Try again" variant="primary" onPress={loadHomeData} />
           </View>
-        ) : filteredProperties.length === 0 ? (
+        ) : cardProperties.length === 0 ? (
           <View style={styles.stateCard}>
-            <Text style={styles.emptyIcon}>⌂</Text>
-            <Text style={styles.stateTitle}>No matching properties yet</Text>
+            <Text style={styles.emptyIcon}>🏡</Text>
+            <Text style={styles.stateTitle}>
+              {showSavedOnly
+                ? "No saved properties yet"
+                : "No matching properties"}
+            </Text>
             <Text style={styles.stateText}>
-              {pincode
+              {showSavedOnly
+                ? "Tap the heart icon on any property to save it here."
+                : pincode
                 ? "Try another PIN code or clear your location filter."
                 : "New listings will appear here when available."}
             </Text>
-            {pincode && (
-              <Pressable
-                style={styles.retryButton}
+            {pincode && !showSavedOnly && (
+              <Button
+                title="Show all locations"
+                variant="outline"
                 onPress={() => {
                   setPincode("");
                   setDraftPincode("");
                   void AsyncStorage.removeItem(PIN_KEY);
                 }}
-              >
-                <Text style={styles.retryText}>Show all locations</Text>
-              </Pressable>
+              />
             )}
           </View>
         ) : (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.featuredList}
-          >
-            {filteredProperties.map((property) => (
-              <Pressable
-                key={String(property.id)}
-                style={styles.featuredCard}
-                onPress={() =>
-                  router.push({
-                    pathname: "/property-details",
-                    params: { id: String(property.id) },
-                  })
-                }
-              >
-                <View style={styles.featuredImage}>
-                  {property.coverPhotoUrl ? (
-                    <Image
-                      source={{ uri: property.coverPhotoUrl }}
-                      style={styles.featuredPhoto}
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <Text style={styles.propertyEmoji}>
-                      {property.property_type === "commercial" ? "🏢" : "🏡"}
-                    </Text>
-                  )}
-                  <View style={styles.imageShade} />
-                  <View style={styles.propertyTypeTag}>
-                    <Text style={styles.propertyTypeText}>
-                      {property.property_type ?? "Property"}
-                    </Text>
-                  </View>
-                  <Pressable
-                    style={styles.heartButton}
-                    onPress={(event) => {
-                      event.stopPropagation();
-                      void toggleSaved(property.id);
-                    }}
-                    accessibilityLabel={
-                      savedIds.includes(String(property.id))
-                        ? "Remove saved property"
-                        : "Save property"
-                    }
-                  >
-                    <Text
-                      style={[
-                        styles.heart,
-                        savedIds.includes(String(property.id)) && styles.heartActive,
-                      ]}
-                    >
-                      {savedIds.includes(String(property.id)) ? "♥" : "♡"}
-                    </Text>
-                  </Pressable>
-                  <View style={styles.featuredCaption}>
-                    <Text style={styles.featuredPrice}>
-                      {formatPrice(property.price)}
-                    </Text>
-                    <Text style={styles.featuredTitle} numberOfLines={2}>
-                      {property.title}
-                    </Text>
-                    <Text style={styles.featuredAddress} numberOfLines={1}>
-                      ⌖ {property.address || "Location not provided"}
-                    </Text>
-                  </View>
-                </View>
-                <View style={styles.featuredFooter}>
-                  <Text style={styles.propertyPin}>
-                    {property.pincode ? `PIN ${property.pincode}` : "Nestora listing"}
-                  </Text>
-                  <Text style={styles.detailsLink}>View details →</Text>
-                </View>
-              </Pressable>
+          <View style={styles.propertiesList}>
+            {cardProperties.map((property) => (
+              <PropertyCard
+                key={property.id}
+                property={property}
+                variant="vertical"
+                size="medium"
+                showSaveButton={true}
+                onSaveToggle={toggleSaved}
+                onPress={property.onPress}
+              />
             ))}
-          </ScrollView>
+          </View>
         )}
 
-        <Text style={styles.footer}>A place for every next chapter.</Text>
+        <Text style={styles.footer}>A place for every next chapter&apos;</Text>
       </ScrollView>
 
+      {/* Location Modal */}
       <Modal
         visible={locationModal}
         transparent
@@ -368,26 +363,29 @@ export default function CustomerHomeScreen() {
             <Text style={styles.modalSubtitle}>
               Enter a 6-digit Indian PIN code to find nearby listings.
             </Text>
-            <TextInput
-              style={styles.pinInput}
+            <Input
+              placeholder="e.g. 302001"
               value={draftPincode}
               onChangeText={(value) =>
                 setDraftPincode(value.replace(/\D/g, "").slice(0, 6))
               }
-              placeholder="e.g. 302001"
-              placeholderTextColor="#929890"
               keyboardType="number-pad"
               maxLength={6}
+              size="lg"
             />
-            <Pressable style={styles.saveLocationButton} onPress={savePincode}>
-              <Text style={styles.saveLocationText}>Apply location</Text>
-            </Pressable>
-            <Pressable
-              style={styles.cancelButton}
+            <Button
+              title="Apply location"
+              variant="primary"
+              onPress={savePincode}
+              fullWidth
+              style={styles.modalButton}
+            />
+            <Button
+              title="Cancel"
+              variant="ghost"
               onPress={() => setLocationModal(false)}
-            >
-              <Text style={styles.cancelText}>Cancel</Text>
-            </Pressable>
+              fullWidth
+            />
           </View>
         </View>
       </Modal>
@@ -396,279 +394,215 @@ export default function CustomerHomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: BACKGROUND },
+  screen: { flex: 1, backgroundColor: theme.colors.background.primary },
   scroll: { flex: 1 },
-  content: { padding: 20, paddingTop: 20, paddingBottom: 30 },
+  content: {
+    padding: theme.space.xl,
+    paddingTop: theme.space.xl,
+    paddingBottom: theme.space['3xl'],
+  },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 20,
+    marginBottom: theme.space.xl,
   },
   brand: {
-    color: GREEN,
-    fontSize: 21,
-    fontWeight: "900",
+    color: theme.colors.primary[800],
+    fontSize: theme.typography.fontSize['3xl'],
+    fontWeight: theme.typography.fontWeight.extrabold,
     letterSpacing: 2,
   },
-  tagline: { color: MUTED, fontSize: 12, marginTop: 3 },
+  tagline: {
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.sm,
+    marginTop: theme.space.xs,
+  },
   avatar: {
     width: 44,
     height: 44,
-    borderRadius: 22,
-    backgroundColor: LIGHT_GREEN,
+    borderRadius: theme.borderRadius.full,
+    backgroundColor: theme.colors.primary[100],
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: { color: GREEN, fontSize: 24 },
-  location: {
+  avatarText: {
+    color: theme.colors.primary[800],
+    fontSize: 24,
+  },
+  locationCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 14,
+    backgroundColor: theme.colors.background.secondary,
+    borderRadius: theme.borderRadius.xl,
     borderWidth: 1,
-    borderColor: "#E7EBE5",
-    padding: 13,
-    marginBottom: 24,
+    borderColor: theme.colors.border.main,
+    padding: theme.space.md,
+    marginBottom: theme.space['2xl'],
+    ...theme.shadows.sm,
   },
-  locationIcon: { fontSize: 25, color: GREEN, marginRight: 11 },
+  locationIconWrapper: {
+    width: 40,
+    height: 40,
+    borderRadius: theme.borderRadius.lg,
+    backgroundColor: theme.colors.primary[50],
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: theme.space.md,
+  },
+  locationIcon: {
+    fontSize: 22,
+    color: theme.colors.primary[800],
+  },
   locationText: { flex: 1 },
   locationLabel: {
-    color: MUTED,
-    fontSize: 9,
-    fontWeight: "800",
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.extrabold,
     letterSpacing: 1.2,
   },
   locationValue: {
-    color: GREEN,
-    fontSize: 14,
-    fontWeight: "700",
-    marginTop: 4,
+    color: theme.colors.primary[800],
+    fontSize: theme.typography.fontSize.base,
+    fontWeight: theme.typography.fontWeight.bold,
+    marginTop: theme.space.xs,
   },
-  changeLocation: { color: GREEN, fontSize: 12, fontWeight: "700" },
+  changeLocation: {
+    color: theme.colors.primary[800],
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.bold,
+  },
   heading: {
-    color: GREEN,
-    fontSize: 34,
-    fontWeight: "800",
-    lineHeight: 39,
+    color: theme.colors.primary[800],
+    fontSize: theme.typography.fontSize['4xl'],
+    fontWeight: theme.typography.fontWeight.extrabold,
+    lineHeight: 44,
     letterSpacing: -0.8,
   },
   intro: {
-    color: MUTED,
-    fontSize: 14,
-    lineHeight: 21,
-    marginTop: 8,
-    marginBottom: 20,
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.base,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.base,
+    marginTop: theme.space.md,
+    marginBottom: theme.space.xl,
   },
-  searchBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 15,
-    height: 56,
-    paddingHorizontal: 15,
-    borderWidth: 1,
-    borderColor: "#E4E9E2",
-    marginBottom: 14,
+  searchWrapper: {
+    marginBottom: theme.space.lg,
   },
-  searchIcon: { fontSize: 27, color: GREEN, marginRight: 10 },
-  searchInput: { flex: 1, color: "#25352B", fontSize: 13 },
-  clearSearch: { color: MUTED, fontSize: 25, paddingLeft: 8 },
+  searchIcon: {
+    fontSize: 24,
+    color: theme.colors.primary[800],
+  },
+  clearIcon: {
+    fontSize: 22,
+    color: theme.colors.text.tertiary,
+  },
+  segmentContainer: {
+    marginBottom: theme.space['2xl'],
+  },
   segment: {
     flexDirection: "row",
-    backgroundColor: "#E9EEE9",
+    backgroundColor: theme.colors.neutral[200],
     padding: 4,
-    borderRadius: 13,
-    marginBottom: 28,
+    borderRadius: theme.borderRadius.xl,
   },
   segmentButton: {
     flex: 1,
     alignItems: "center",
-    paddingVertical: 12,
-    borderRadius: 10,
+    paddingVertical: theme.space.md,
+    borderRadius: theme.borderRadius.lg,
   },
-  segmentSelected: { backgroundColor: GREEN },
-  segmentText: { color: "#56645A", fontSize: 12, fontWeight: "700" },
-  segmentTextSelected: { color: "#FFFFFF" },
+  segmentSelected: {
+    backgroundColor: theme.colors.primary[800],
+    ...theme.shadows.sm,
+  },
+  segmentText: {
+    color: theme.colors.text.secondary,
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.bold,
+  },
+  segmentTextSelected: {
+    color: theme.colors.text.inverse,
+  },
   sectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 16,
+    marginBottom: theme.space.xl,
   },
-  sectionTitle: { color: "#202A25", fontSize: 19, fontWeight: "800" },
-  sectionSubtitle: { color: MUTED, fontSize: 11, marginTop: 5 },
-  viewAll: { color: GREEN, fontSize: 12, fontWeight: "800" },
+  sectionTitle: {
+    color: theme.colors.text.primary,
+    fontSize: theme.typography.fontSize['2xl'],
+    fontWeight: theme.typography.fontWeight.extrabold,
+  },
+  sectionSubtitle: {
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.sm,
+    marginTop: theme.space.xs,
+  },
+  sectionActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.md,
+  },
+  filterToggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: theme.space.md,
+    paddingVertical: theme.space.sm,
+    borderRadius: theme.borderRadius.pill,
+    backgroundColor: theme.colors.neutral[100],
+    borderWidth: 1,
+    borderColor: theme.colors.border.main,
+  },
+  filterToggleActive: {
+    backgroundColor: theme.colors.primary[50],
+    borderColor: theme.colors.primary[800],
+  },
+  filterToggleText: {
+    color: theme.colors.text.secondary,
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.semibold,
+  },
+  viewAll: {
+    color: theme.colors.primary[800],
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.extrabold,
+  },
   stateCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    padding: 28,
+    backgroundColor: theme.colors.background.secondary,
+    borderRadius: theme.borderRadius['3xl'],
+    padding: theme.space['2xl'],
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E8ECE7",
+    borderColor: theme.colors.border.main,
+    ...theme.shadows.sm,
   },
   stateTitle: {
-    color: GREEN,
-    fontSize: 16,
-    fontWeight: "800",
+    color: theme.colors.primary[800],
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: theme.typography.fontWeight.extrabold,
     textAlign: "center",
-    marginTop: 10,
+    marginTop: theme.space.lg,
   },
   stateText: {
-    color: MUTED,
-    fontSize: 13,
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.sm,
     textAlign: "center",
-    lineHeight: 20,
-    marginTop: 8,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.sm,
+    marginTop: theme.space.md,
   },
-  emptyIcon: { color: GREEN, fontSize: 45 },
-  retryButton: {
-    backgroundColor: GREEN,
-    paddingHorizontal: 18,
-    paddingVertical: 11,
-    borderRadius: 10,
-    marginTop: 16,
+  emptyIcon: {
+    fontSize: 48,
   },
-  retryText: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" },
-  featuredList: {
-    paddingRight: 4,
-    gap: 14,
+  propertiesList: {
+    gap: theme.space.lg,
   },
-  featuredCard: {
-    width: 282,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 20,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "#E7EBE5",
-    marginBottom: 8,
-  },
-  featuredImage: {
-    height: 250,
-    backgroundColor: LIGHT_GREEN,
-    position: "relative",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  featuredPhoto: {
-    width: "100%",
-    height: "100%",
-    position: "absolute",
-  },
-  imageShade: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(13, 28, 22, 0.24)",
-  },
-  featuredCaption: {
-    position: "absolute",
-    left: 16,
-    right: 16,
-    bottom: 17,
-  },
-  featuredPrice: {
-    color: "#FFFFFF",
-    fontSize: 21,
-    fontWeight: "900",
-    textShadowColor: "rgba(0,0,0,0.35)",
-    textShadowRadius: 5,
-  },
-  featuredTitle: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "800",
-    marginTop: 5,
-    textShadowColor: "rgba(0,0,0,0.35)",
-    textShadowRadius: 5,
-  },
-  featuredAddress: {
-    color: "#FFFFFF",
-    fontSize: 11,
-    marginTop: 6,
-    textShadowColor: "rgba(0,0,0,0.45)",
-    textShadowRadius: 4,
-  },
-  featuredFooter: {
-    paddingHorizontal: 15,
-    paddingVertical: 13,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  propertyCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "#E7EBE5",
-    marginBottom: 18,
-  },
-  propertyImage: {
-    height: 175,
-    backgroundColor: LIGHT_GREEN,
-    alignItems: "center",
-    justifyContent: "center",
-    position: "relative",
-  },
-  propertyEmoji: { fontSize: 68 },
-  propertyPhoto: { width: "100%", height: "100%" },
-  propertyTypeTag: {
-    position: "absolute",
-    left: 13,
-    top: 13,
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 7,
-  },
-  propertyTypeText: {
-    color: GREEN,
-    fontSize: 10,
-    fontWeight: "800",
-    textTransform: "capitalize",
-  },
-  heartButton: {
-    position: "absolute",
-    right: 13,
-    top: 13,
-    backgroundColor: "#FFFFFF",
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  heart: { color: GREEN, fontSize: 23 },
-  heartActive: { color: "#C44E5B" },
-  propertyInfo: { padding: 16 },
-  price: { color: GREEN, fontSize: 21, fontWeight: "900" },
-  propertyTitle: {
-    color: "#263B30",
-    fontSize: 15,
-    fontWeight: "800",
-    marginTop: 7,
-  },
-  propertyAddress: {
-    color: MUTED,
-    fontSize: 12,
-    marginTop: 8,
-    lineHeight: 18,
-  },
-  cardFooter: {
-    borderTopWidth: 1,
-    borderTopColor: "#EEF0EC",
-    marginTop: 14,
-    paddingTop: 12,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  propertyPin: { color: MUTED, fontSize: 10 },
-  detailsLink: { color: GREEN, fontSize: 11, fontWeight: "800" },
   footer: {
     textAlign: "center",
-    color: "#929890",
-    fontSize: 11,
-    marginTop: 15,
+    color: theme.colors.text.quaternary,
+    fontSize: theme.typography.fontSize.xs,
+    marginTop: theme.space['2xl'],
   },
   modalOverlay: {
     flex: 1,
@@ -676,47 +610,35 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.4)",
   },
   modalCard: {
-    backgroundColor: BACKGROUND,
-    borderTopLeftRadius: 25,
-    borderTopRightRadius: 25,
-    padding: 24,
-    paddingBottom: 35,
+    backgroundColor: theme.colors.background.primary,
+    borderTopLeftRadius: theme.borderRadius['4xl'],
+    borderTopRightRadius: theme.borderRadius['4xl'],
+    padding: theme.space.xl,
+    paddingBottom: theme.space['3xl'],
   },
   modalHandle: {
     width: 42,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#D4DAD3",
+    backgroundColor: theme.colors.neutral[300],
     alignSelf: "center",
-    marginBottom: 22,
+    marginBottom: theme.space.xl,
   },
-  modalTitle: { color: GREEN, fontSize: 22, fontWeight: "800" },
+  modalTitle: {
+    color: theme.colors.primary[800],
+    fontSize: theme.typography.fontSize['2xl'],
+    fontWeight: theme.typography.fontWeight.extrabold,
+    textAlign: "center",
+  },
   modalSubtitle: {
-    color: MUTED,
-    fontSize: 13,
-    lineHeight: 20,
-    marginTop: 8,
-    marginBottom: 18,
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.sm,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.sm,
+    marginTop: theme.space.md,
+    marginBottom: theme.space.xl,
+    textAlign: "center",
   },
-  pinInput: {
-    height: 54,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#DDE4DC",
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    color: GREEN,
-    fontSize: 17,
-    letterSpacing: 2,
+  modalButton: {
+    marginTop: theme.space.md,
   },
-  saveLocationButton: {
-    backgroundColor: GREEN,
-    borderRadius: 12,
-    alignItems: "center",
-    paddingVertical: 15,
-    marginTop: 16,
-  },
-  saveLocationText: { color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
-  cancelButton: { alignItems: "center", paddingVertical: 13 },
-  cancelText: { color: MUTED, fontWeight: "700", fontSize: 13 },
 });
