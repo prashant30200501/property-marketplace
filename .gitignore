@@ -50,3 +50,5 @@ example
 
 # Local backups
 security-backup/
+# local EAS update export artifacts
+dist-export/
