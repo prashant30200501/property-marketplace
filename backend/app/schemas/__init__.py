@@ -4,4 +4,4 @@ from app.schemas.admin_verification import (
     BrokerVerificationSummary,
     BrokerVerificationReview,
 )
-from app.schemas.enquiry import EnquiryCreate, EnquiryResponse
+from app.schemas.enquiry import EnquiryCreate, EnquiryResponse, EnquiryStatusUpdate

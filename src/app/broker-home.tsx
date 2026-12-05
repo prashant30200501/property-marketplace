@@ -12,7 +12,12 @@ import { theme } from "../constants/theme";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { PropertyCard, type PropertyData } from "../components/ui/PropertyCard";
-import { getProperties, getPropertyPhotos } from "../services/api";
+import {
+  getProperties,
+  getPropertyPhotos,
+  getBrokerEnquiries,
+  isAwaitingBrokerResponse,
+} from "../services/api";
 
 export default function BrokerHomeScreen() {
   const router = useRouter();
@@ -62,7 +67,10 @@ export default function BrokerHomeScreen() {
           setError("");
         }
 
-        const data = await getProperties();
+        const [data, enquiryData] = await Promise.all([
+          getProperties(),
+          getBrokerEnquiries().catch(() => []),
+        ]);
         const listings = Array.isArray(data) ? data : [];
 
         // Fetch photos for each property
@@ -78,11 +86,19 @@ export default function BrokerHomeScreen() {
         );
 
         const mappedProperties = listingsWithPhotos.map((p) => mapPropertyToCardData(p));
+
+        // "New enquiries" = enquiries still awaiting this broker's response
+        // (`new` or `assigned`) — the same definition the enquiries list and
+        // its summary use.
+        const newEnquiries = Array.isArray(enquiryData)
+          ? enquiryData.filter(isAwaitingBrokerResponse).length
+          : 0;
+
         if (!cancelled) {
           setProperties(mappedProperties);
           setStats({
             activeListings: mappedProperties.filter((p) => p.status === "available").length,
-            newEnquiries: 0, // TODO: Connect to enquiries API
+            newEnquiries,
           });
         }
       } catch (e) {

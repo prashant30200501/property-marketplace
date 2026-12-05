@@ -21,6 +21,7 @@ import {
 
 const STATUS_LABELS: Record<string, string> = {
   new: "New",
+  assigned: "Assigned",
   accepted: "Accepted",
   rejected: "Rejected",
   in_progress: "In Progress",
@@ -29,6 +30,7 @@ const STATUS_LABELS: Record<string, string> = {
 
 const STATUS_BADGE: Record<string, "success" | "warning" | "error" | "info" | "default"> = {
   new: "warning",
+  assigned: "warning",
   accepted: "success",
   rejected: "error",
   in_progress: "info",
@@ -129,6 +131,32 @@ export default function BrokerEnquiryDetailsScreen() {
     }
   }
 
+  async function handleClose() {
+    if (!enquiry || !enquiryId) return;
+    Alert.alert(
+      "Close Enquiry",
+      "Close this enquiry? It can no longer be moved after closing.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Close",
+          style: "destructive",
+          onPress: async () => {
+            setUpdating(true);
+            try {
+              const updated = await updateBrokerEnquiryStatus(enquiryId, { status: "closed" });
+              setEnquiry(updated);
+            } catch (err) {
+              Alert.alert("Error", err instanceof Error ? err.message : "Failed to close enquiry");
+            } finally {
+              setUpdating(false);
+            }
+          },
+        },
+      ]
+    );
+  }
+
   if (loading) {
     return (
       <View style={[styles.container, styles.centered]}>
@@ -171,8 +199,12 @@ export default function BrokerEnquiryDetailsScreen() {
   const badgeVariant = STATUS_BADGE[currentStatus] ?? "default";
   const badgeLabel = STATUS_LABELS[currentStatus] ?? enquiry.status;
 
-  const canAccept = currentStatus === "new";
-  const canStartFollowUp = currentStatus === "accepted" || currentStatus === "new";
+  // `new` and `assigned` both mean "awaiting your response" -> the broker
+  // can Accept or Reject.
+  const canAccept = currentStatus === "new" || currentStatus === "assigned";
+  // Follow-up can only start from `accepted` (backend enforces this).
+  const canStartFollowUp = currentStatus === "accepted";
+  const canClose = currentStatus === "accepted" || currentStatus === "in_progress";
 
   return (
     <ScrollView
@@ -252,6 +284,18 @@ export default function BrokerEnquiryDetailsScreen() {
             size="lg"
             loading={updating}
             onPress={handleStartFollowUp}
+            fullWidth
+            style={styles.actionButton}
+          />
+        )}
+
+        {canClose && (
+          <Button
+            title="Close Enquiry"
+            variant="outline"
+            size="lg"
+            loading={updating}
+            onPress={handleClose}
             fullWidth
             style={styles.actionButton}
           />

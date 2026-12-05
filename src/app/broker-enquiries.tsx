@@ -14,14 +14,23 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import {
     getBrokerEnquiries,
+    isAwaitingBrokerResponse,
     updateBrokerEnquiryStatus,
     type BrokerEnquiryResponse,
 } from "../services/api";
 
-const STATUS_ORDER = ["new", "accepted", "in_progress", "closed", "rejected"];
+const STATUS_ORDER = [
+  "new",
+  "assigned",
+  "accepted",
+  "in_progress",
+  "closed",
+  "rejected",
+];
 
 const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
   new: { bg: "#FFF8E1", text: "#946000" },
+  assigned: { bg: "#FFF8E1", text: "#946000" },
   accepted: { bg: "#E8F5E9", text: "#2E7D32" },
   in_progress: { bg: "#E3F2FD", text: "#1565C0" },
   closed: { bg: "#F5F5F5", text: "#757575" },
@@ -53,7 +62,11 @@ export default function BrokerEnquiriesScreen() {
     }, [loadEnquiries])
   );
 
-  const newCount = enquiries.filter((e) => e.status.toLowerCase() === "new").length;
+  // "New" = still awaiting the broker's response (customer-created `new`
+  // or admin-`assigned`). Same definition as the dashboard stat.
+  const newCount = enquiries.filter((e) =>
+    isAwaitingBrokerResponse(e)
+  ).length;
   const acceptedCount = enquiries.filter((e) => e.status.toLowerCase() === "accepted").length;
   const inProgressCount = enquiries.filter((e) => e.status.toLowerCase() === "in_progress").length;
 
@@ -63,7 +76,7 @@ export default function BrokerEnquiriesScreen() {
     return aIdx - bIdx;
   });
 
-  async function handleAction(enquiryId: string, newStatus: "accepted" | "rejected" | "in_progress") {
+  async function handleAction(enquiryId: string, newStatus: "accepted" | "rejected" | "in_progress" | "closed") {
     setUpdatingIds((prev) => new Set(prev).add(enquiryId));
     try {
       const updated = await updateBrokerEnquiryStatus(enquiryId, { status: newStatus });
@@ -86,6 +99,17 @@ export default function BrokerEnquiriesScreen() {
       [
         { text: "Cancel", style: "cancel" },
         { text: "Reject", style: "destructive", onPress: () => void handleAction(enquiryId, "rejected") },
+      ]
+    );
+  }
+
+  function confirmClose(enquiryId: string) {
+    Alert.alert(
+      "Close Enquiry",
+      "Close this enquiry? You can no longer move it after closing.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Close", style: "destructive", onPress: () => void handleAction(enquiryId, "closed") },
       ]
     );
   }
@@ -164,7 +188,9 @@ export default function BrokerEnquiriesScreen() {
         sortedByPriority.map((enquiry) => {
           const s = enquiry.status.toLowerCase();
           const colors = STATUS_COLORS[s] ?? { bg: "#F5F5F5", text: "#757575" };
-          const isNew = s === "new";
+          // `new` (customer-created) and `assigned` (admin-assigned) both mean
+          // "awaiting your response" -> show the Accept/Reject actions.
+          const isNew = isAwaitingBrokerResponse(enquiry);
 
           return (
             <TouchableOpacity
@@ -205,13 +231,12 @@ export default function BrokerEnquiriesScreen() {
                 <Text style={styles.customerId}>Customer: {enquiry.customer_id}</Text>
 
                 <View style={styles.cardFooter}>
-                  {s === "new" ? (
+                  {isNew ? (
                     <>
                       <View style={styles.actionButtonsRow}>
                         <TouchableOpacity
                           activeOpacity={0.8}
-                          pointerEvents="auto"
-                          onPress={(e: any) => { e.stopPropagation(); void handleAction(enquiry.id, "accepted"); }}
+                          onPress={() => { void handleAction(enquiry.id, "accepted"); }}
                           disabled={updatingIds.has(enquiry.id)}
                           style={styles.acceptButton}
                         >
@@ -221,8 +246,7 @@ export default function BrokerEnquiriesScreen() {
                         </TouchableOpacity>
                         <TouchableOpacity
                           activeOpacity={0.8}
-                          pointerEvents="auto"
-                          onPress={(e: any) => { e.stopPropagation(); confirmReject(enquiry.id); }}
+                          onPress={() => { confirmReject(enquiry.id); }}
                           style={styles.rejectButton}
                         >
                           <Text style={styles.rejectButtonText}>✗ Reject</Text>
@@ -233,8 +257,7 @@ export default function BrokerEnquiriesScreen() {
                   ) : s === "accepted" ? (
                     <TouchableOpacity
                       activeOpacity={0.8}
-                      pointerEvents="auto"
-                      onPress={(e: any) => { e.stopPropagation(); void handleAction(enquiry.id, "in_progress"); }}
+                      onPress={() => { void handleAction(enquiry.id, "in_progress"); }}
                       disabled={updatingIds.has(enquiry.id)}
                       style={styles.followUpButton}
                     >
@@ -242,8 +265,22 @@ export default function BrokerEnquiriesScreen() {
                         {updatingIds.has(enquiry.id) ? "Starting…" : "▶ Start Follow-Up"}
                       </Text>
                     </TouchableOpacity>
+                  ) : s === "in_progress" ? (
+                    <View style={styles.cardFooterRow}>
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => { confirmClose(enquiry.id); }}
+                        disabled={updatingIds.has(enquiry.id)}
+                        style={styles.closeButton}
+                      >
+                        <Text style={styles.closeButtonText}>
+                          {updatingIds.has(enquiry.id) ? "Closing…" : "⏹ Close"}
+                        </Text>
+                      </TouchableOpacity>
+                      <Text style={styles.tapHint}>Tap for details</Text>
+                    </View>
                   ) : null}
-                  {(s === "in_progress" || s === "closed" || s === "rejected") && (
+                  {(s === "closed" || s === "rejected") && (
                     <Text style={styles.tapHint}>Tap to view details</Text>
                   )}
                 </View>
@@ -403,6 +440,26 @@ const styles = StyleSheet.create({
   },
   followUpButtonText: {
     color: "#173F35",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  cardFooterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    flex: 1,
+  },
+  closeButton: {
+    borderWidth: 1.5,
+    borderColor: "#757575",
+    borderRadius: 10,
+    paddingVertical: 11,
+    paddingHorizontal: 16,
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+  },
+  closeButtonText: {
+    color: "#37474F",
     fontSize: 14,
     fontWeight: "700",
   },

@@ -22,6 +22,7 @@ from app.models import (
     BrokerProfile,
     BrokerVerification,
     Enquiry,
+    EnquiryActivity,
     VerificationStatus,
     KycDocument,
 
@@ -58,7 +59,10 @@ from app.schemas import (
     BrokerVerificationReview,
     EnquiryCreate,
     EnquiryResponse,
+    EnquiryStatusUpdate,
     )
+
+from app import enquiry_status
 
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
@@ -1406,8 +1410,20 @@ def assign_enquiry_broker(
             detail="Broker does not have verified KYC",
         )
 
+    previous_status = enquiry.status
     enquiry.assigned_broker_id = broker.id
     enquiry.status = "assigned"
+
+    db.add(
+        EnquiryActivity(
+            enquiry_id=enquiry.id,
+            performed_by=current_user.id,
+            activity_type="status_change",
+            old_status=previous_status,
+            new_status="assigned",
+            description=f"Assigned to {broker.full_name}",
+        )
+    )
 
     db.commit()
     db.refresh(enquiry)
@@ -1470,6 +1486,117 @@ def get_broker_enquiry(
             status_code=403,
             detail="You can only access enquiries assigned to you.",
         )
+
+    return enquiry
+
+
+@app.patch(
+    "/broker/enquiries/{enquiry_id}",
+    response_model=EnquiryResponse,
+)
+def update_broker_enquiry_status(
+    enquiry_id: uuid.UUID,
+    update: EnquiryStatusUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_verified_broker),
+):
+    """Let the assigned broker move their own enquiry along the lifecycle.
+
+    Only valid broker transitions are allowed (see `app.enquiry_status`).
+    A broker can never touch an enquiry that has not been assigned to them,
+    and terminal states (`closed` / `rejected`) cannot be re-opened.
+
+    Concurrency: the row is locked with `with_for_update()` before the
+    status is read, so two simultaneous PATCHes from the same or different
+    brokers cannot both read a stale status and commit an illegal
+    transition — the second request re-evaluates against the value the
+    first committed.
+    """
+    # `with_for_update()` serializes concurrent updates on this row
+    # (Postgres `SELECT ... FOR UPDATE`), so the transition check below
+    # runs against the latest committed status, not a stale snapshot.
+    enquiry = (
+        db.query(Enquiry)
+        .filter(Enquiry.id == enquiry_id)
+        .with_for_update()
+        .first()
+    )
+
+    if enquiry is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Enquiry not found.",
+        )
+
+    if enquiry.assigned_broker_id != current_user.id:
+        raise HTTPException(
+            status_code=403,
+            detail="You can only update enquiries assigned to you.",
+        )
+
+    target_status = enquiry_status.normalize_status(update.status)
+
+    if not enquiry_status.is_valid_status(target_status):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unknown enquiry status: {update.status!r}.",
+        )
+
+    # Invalid database values are never silently treated as valid lifecycle
+    # states: a malformed stored status blocks the update with 409 so it
+    # gets fixed intentionally, not overwritten.
+    # Check EXACT stored value (not normalized) against canonical set.
+    if enquiry.status not in enquiry_status.ALLOWED_STATUSES:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "This enquiry has an invalid stored status and cannot be "
+                "updated until it is corrected."
+            ),
+        )
+
+    current_status = enquiry.status  # already canonical
+
+    if not enquiry_status.can_broker_transition(
+        current_status, target_status
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"Cannot move enquiry from "
+                f"{current_status or 'new'} to {target_status}."
+            ),
+        )
+
+    previous_status = enquiry.status
+    enquiry.status = target_status
+
+    if target_status == "closed":
+        enquiry.closed_at = datetime.now(timezone.utc)
+
+    # Every status change gets an auditable description even when the
+    # optional note is not supplied.
+    default_description = (
+        f"Status changed from {previous_status} to {target_status}."
+    )
+    note = update.note.strip() if update.note else ""
+    description = (
+        f"{default_description} Note: {note}" if note else default_description
+    )
+
+    db.add(
+        EnquiryActivity(
+            enquiry_id=enquiry.id,
+            performed_by=current_user.id,
+            activity_type="status_change",
+            old_status=previous_status,
+            new_status=target_status,
+            description=description,
+        )
+    )
+
+    db.commit()
+    db.refresh(enquiry)
 
     return enquiry
 

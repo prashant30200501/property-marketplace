@@ -525,6 +525,21 @@ export async function getAdminBrokers() {
 }
 
 
+/**
+ * Enquiry statuses that are still awaiting the broker's response
+ * (the broker can Accept or Reject). `new` = customer created it, not
+ * assigned yet; `assigned` = an admin attached a broker. Both mean the
+ * same thing to the broker: "action needed".
+ */
+export const AWAITING_BROKER_RESPONSE_STATUSES = ["new", "assigned"] as const;
+
+export function isAwaitingBrokerResponse(enquiry: {
+  status: string;
+}): boolean {
+  const s = (enquiry.status ?? "").toLowerCase();
+  return (AWAITING_BROKER_RESPONSE_STATUSES as readonly string[]).includes(s);
+}
+
 export type BrokerEnquiryResponse = {
   id: string;
   customer_id: string;

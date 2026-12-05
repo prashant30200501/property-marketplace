@@ -11,6 +11,18 @@ class EnquiryCreate(BaseModel):
     customer_message: Optional[str] = None
 
 
+class EnquiryStatusUpdate(BaseModel):
+    """Body accepted by `PATCH /broker/enquiries/{id}`.
+
+    `status` is validated against the broker transition rules in
+    `app.enquiry_status`; `note` is an optional free-text reason stored in
+    the activity log.
+    """
+
+    status: str
+    note: Optional[str] = None
+
+
 class EnquiryResponse(BaseModel):
     id: UUID
     customer_id: UUID
