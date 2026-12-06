@@ -41,6 +41,9 @@ export function CategorySelector({
   style,
   testID,
 }: CategorySelectorProps) {
+  const columns = Math.max(1, Math.floor(gridColumns));
+  const tileWidth = `${100 / columns - 2}%`;
+
   if (variant === 'grid') {
     return (
       <View style={[styles.grid, { gap: theme.space.md }, style]} testID={testID}>
@@ -56,7 +59,7 @@ export function CategorySelector({
               <View
                 style={[
                   styles.tile,
-                  {
+                  { width: tileWidth,
                     backgroundColor: isSelected
                       ? theme.colors.primary[800]
                       : theme.colors.background.secondary,
@@ -184,7 +187,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   tile: {
-    width: '31%',
     borderRadius: theme.borderRadius.xl,
     borderWidth: 1,
     borderColor: 'transparent',
