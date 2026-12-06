@@ -174,8 +174,7 @@ export default function BrokerKycScreen() {
   );
 
   if (missingDocument.length > 0) {
-    setError("Please upload all required identity documents and your selfie.");
-    return null;
+    return "Please upload all required identity documents and your selfie.";
   }
 
     return null;
