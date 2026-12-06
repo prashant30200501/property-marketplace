@@ -4,15 +4,18 @@ import { useCallback, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
+    Pressable,
     ScrollView,
     StyleSheet,
     Text,
-    TouchableOpacity,
     View,
 } from "react-native";
+import { theme } from "../constants/theme";
 import { Button } from "../components/ui/Button";
 import { Badge } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";
+import { Icon } from "../components/ui/Icon";
+import { ErrorState } from "../components/ui";
 import {
     getBrokerEnquiry,
     updateBrokerEnquiryStatus,
@@ -28,13 +31,14 @@ const STATUS_LABELS: Record<string, string> = {
   closed: "Closed",
 };
 
-const STATUS_BADGE: Record<string, "success" | "warning" | "error" | "info" | "default"> = {
-  new: "warning",
-  assigned: "warning",
-  accepted: "success",
-  rejected: "error",
-  in_progress: "info",
-  closed: "default",
+// Status badges follow the same mapping as my-enquiries.tsx
+const STATUS_BADGE: Record<string, "status-pending" | "status-available" | "status-sold" | "status-inactive" | "default"> = {
+  new: "status-pending",
+  assigned: "status-pending",
+  accepted: "status-available",
+  in_progress: "status-available",
+  closed: "status-sold",
+  rejected: "status-inactive",
 };
 
 export default function BrokerEnquiryDetailsScreen() {
@@ -48,7 +52,7 @@ export default function BrokerEnquiryDetailsScreen() {
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState("");
 
-  async function fetchEnquiry() {
+  const fetchEnquiry = useCallback(async () => {
     if (!enquiryId || Array.isArray(enquiryId)) {
       setError("Invalid enquiry ID.");
       setLoading(false);
@@ -71,12 +75,12 @@ export default function BrokerEnquiryDetailsScreen() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [enquiryId]);
 
   useFocusEffect(
     useCallback(() => {
       void fetchEnquiry();
-    }, [enquiryId])
+    }, [fetchEnquiry])
   );
 
   async function handleAccept() {
@@ -160,7 +164,7 @@ export default function BrokerEnquiryDetailsScreen() {
   if (loading) {
     return (
       <View style={[styles.container, styles.centered]}>
-        <ActivityIndicator size="large" color="#173F35" />
+        <ActivityIndicator size="large" color={theme.colors.primary[800]} />
         <Text style={styles.muted}>Loading enquiry details...</Text>
       </View>
     );
@@ -169,27 +173,20 @@ export default function BrokerEnquiryDetailsScreen() {
   if (error || !enquiry) {
     return (
       <View style={[styles.container, styles.content]}>
-        <Text style={styles.heading}>
-          {error.includes("404")
-            ? "Enquiry not found"
-            : "Unable to load enquiry"}
-        </Text>
-        <Text style={styles.muted}>
-          {error || "This enquiry could not be found."}
-        </Text>
-
-        <Button
-          title="Try Again"
-          variant="primary"
-          onPress={fetchEnquiry}
-          style={{ marginTop: 20 }}
+        <ErrorState
+          title={error.includes("404") ? "Enquiry not found" : "Unable to load enquiry"}
+          message={error || "This enquiry could not be found."}
+          actionLabel="Try Again"
+          onAction={fetchEnquiry}
+          actionVariant="primary"
+          style={{ marginTop: theme.space.xl }}
         />
 
         <Button
           title="Go Back"
           variant="ghost"
           onPress={() => router.back()}
-          style={{ marginTop: 8 }}
+          style={{ marginTop: theme.space.md }}
         />
       </View>
     );
@@ -213,9 +210,10 @@ export default function BrokerEnquiryDetailsScreen() {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.headerRow}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <Text style={styles.backText}>← Back to enquiries</Text>
-        </TouchableOpacity>
+        <Pressable onPress={() => router.back()} style={styles.backButton} hitSlop={8}>
+          <Icon name="arrow-back-outline" size="sm" color={theme.colors.primary[600]} />
+          <Text style={styles.backText}>Back to enquiries</Text>
+        </Pressable>
 
         <Badge variant={badgeVariant} size="md">
           {badgeLabel}
@@ -326,101 +324,103 @@ export default function BrokerEnquiryDetailsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8F8F5",
+    backgroundColor: theme.colors.background.primary,
   },
   centered: {
     alignItems: "center",
     justifyContent: "center",
-    padding: 24,
+    padding: theme.space.xl,
   },
   content: {
-    padding: 20,
-    paddingTop: 24,
-    paddingBottom: 40,
+    padding: theme.space.xl,
+    paddingTop: theme.space["2xl"],
+    paddingBottom: theme.space["3xl"],
   },
   headerRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 8,
+    marginBottom: theme.space.md,
   },
   backButton: {
-    paddingVertical: 4,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.xs,
+    paddingVertical: theme.space.xs,
   },
   backText: {
-    color: "#47765E",
-    fontSize: 14,
-    fontWeight: "600",
+    color: theme.colors.primary[600],
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.semibold,
   },
   heading: {
-    fontSize: 27,
-    fontWeight: "700",
-    color: "#173F35",
-    marginBottom: 4,
+    fontSize: theme.typography.fontSize["2xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
+    color: theme.colors.primary[800],
+    marginBottom: theme.space.xs,
   },
   reference: {
-    fontSize: 13,
-    color: "#888",
-    marginBottom: 20,
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.tertiary,
+    marginBottom: theme.space.xl,
   },
   card: {
-    borderRadius: 16,
-    padding: 20,
+    borderRadius: theme.borderRadius["2xl"],
+    padding: theme.space.lg,
     borderWidth: 1,
-    borderColor: "#EAECE8",
-    backgroundColor: "#FFFFFF",
-    marginBottom: 16,
+    borderColor: theme.colors.border.light,
+    backgroundColor: theme.colors.background.secondary,
+    marginBottom: theme.space.lg,
+    ...theme.shadows.xs,
   },
   sectionTitle: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#888",
-    letterSpacing: 1,
-    marginBottom: 14,
+    ...theme.typography.styles.overline,
+    color: theme.colors.text.quaternary,
+    marginBottom: theme.space.md,
   },
   detailLabel: {
-    fontSize: 12,
-    color: "#777",
-    marginBottom: 6,
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.text.tertiary,
+    marginBottom: theme.space.xs,
   },
   value: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#263B30",
-    lineHeight: 21,
+    fontSize: theme.typography.fontSize.base,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.text.primary,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.base,
   },
   messageLabel: {
-    marginTop: 18,
+    marginTop: theme.space.md,
   },
   message: {
-    fontSize: 14,
-    color: "#526057",
-    lineHeight: 22,
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.primary,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.base,
   },
   muted: {
-    color: "#777",
-    fontSize: 14,
-    lineHeight: 21,
-    marginTop: 12,
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.base,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.base,
+    marginTop: theme.space.md,
   },
   actionsSection: {
-    marginTop: 8,
-    gap: 12,
+    marginTop: theme.space.sm,
+    gap: theme.space.md,
   },
   actionsTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#173F35",
-    marginBottom: 4,
+    fontSize: theme.typography.fontSize.xl,
+    fontWeight: theme.typography.fontWeight.extrabold,
+    color: theme.colors.primary[800],
+    marginBottom: theme.space.xs,
   },
   actionButton: {
-    marginTop: 4,
+    marginTop: theme.space.xs,
   },
   helpText: {
-    fontSize: 13,
-    color: "#888",
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.tertiary,
     textAlign: "center",
-    lineHeight: 20,
-    marginTop: 4,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.sm,
+    marginTop: theme.space.xs,
   },
 });

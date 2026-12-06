@@ -1,5 +1,5 @@
-import { useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -11,7 +11,10 @@ import {
 import { theme } from "../constants/theme";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
+import { Icon } from "../components/ui/Icon";
+import { EmptyState, ErrorState } from "../components/ui";
 import { PropertyCard, type PropertyData } from "../components/ui/PropertyCard";
+import { StatTile } from "../components/ui/StatTile";
 import {
   getProperties,
   getPropertyPhotos,
@@ -47,7 +50,6 @@ export default function BrokerHomeScreen() {
       listingType: "Buy",
       status: "available" as const,
       coverPhotoUrl: property.coverPhotoUrl,
-      emoji: isCommercial ? "🏬" : "🏡",
       onPress: () =>
         router.push({
           pathname: "/property-details",
@@ -57,68 +59,56 @@ export default function BrokerHomeScreen() {
     };
   }, [router]);
 
-  useEffect(() => {
-    let cancelled = false;
+  const fetchBrokerData = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
 
-    async function fetchBrokerData() {
-      try {
-        if (!cancelled) {
-          setLoading(true);
-          setError("");
-        }
+      const [data, enquiryData] = await Promise.all([
+        getProperties(),
+        getBrokerEnquiries().catch(() => []),
+      ]);
+      const listings = Array.isArray(data) ? data : [];
 
-        const [data, enquiryData] = await Promise.all([
-          getProperties(),
-          getBrokerEnquiries().catch(() => []),
-        ]);
-        const listings = Array.isArray(data) ? data : [];
+      // Fetch photos for each property
+      const listingsWithPhotos = await Promise.all(
+        listings.map(async (property) => {
+          try {
+            const photos = await getPropertyPhotos(String(property.id));
+            return { ...property, coverPhotoUrl: photos[0]?.imageUrl };
+          } catch {
+            return property;
+          }
+        })
+      );
 
-        // Fetch photos for each property
-        const listingsWithPhotos = await Promise.all(
-          listings.map(async (property) => {
-            try {
-              const photos = await getPropertyPhotos(String(property.id));
-              return { ...property, coverPhotoUrl: photos[0]?.imageUrl };
-            } catch {
-              return property;
-            }
-          })
-        );
+      const mappedProperties = listingsWithPhotos.map((p) => mapPropertyToCardData(p));
 
-        const mappedProperties = listingsWithPhotos.map((p) => mapPropertyToCardData(p));
+      // "New enquiries" = enquiries still awaiting this broker's response
+      // (`new` or `assigned`) — the same definition the enquiries list and
+      // its summary use.
+      const newEnquiries = Array.isArray(enquiryData)
+        ? enquiryData.filter(isAwaitingBrokerResponse).length
+        : 0;
 
-        // "New enquiries" = enquiries still awaiting this broker's response
-        // (`new` or `assigned`) — the same definition the enquiries list and
-        // its summary use.
-        const newEnquiries = Array.isArray(enquiryData)
-          ? enquiryData.filter(isAwaitingBrokerResponse).length
-          : 0;
-
-        if (!cancelled) {
-          setProperties(mappedProperties);
-          setStats({
-            activeListings: mappedProperties.filter((p) => p.status === "available").length,
-            newEnquiries,
-          });
-        }
-      } catch (e) {
-        console.error("Failed to load broker data:", e);
-        if (!cancelled) {
-          setError("Couldn't load your dashboard data.");
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
+      setProperties(mappedProperties);
+      setStats({
+        activeListings: mappedProperties.filter((p) => p.status === "available").length,
+        newEnquiries,
+      });
+    } catch (e) {
+      console.error("Failed to load broker data:", e);
+      setError("Couldn't load your dashboard data.");
+    } finally {
+      setLoading(false);
     }
-
-    fetchBrokerData();
-
-    return () => {
-      cancelled = true;
-    };
   }, [mapPropertyToCardData]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void fetchBrokerData();
+    }, [fetchBrokerData])
+  );
 
   return (
     <View style={styles.screen}>
@@ -140,7 +130,7 @@ export default function BrokerHomeScreen() {
             onPress={() => router.push("/broker-profile")}
             accessibilityLabel="Open profile"
           >
-            <Text style={styles.profileIcon}>👤</Text>
+            <Icon name="person-circle-outline" size="xl" color={theme.colors.primary[800]} />
           </Pressable>
 
           <Button
@@ -164,21 +154,19 @@ export default function BrokerHomeScreen() {
         <Text style={styles.sectionTitle}>Your overview</Text>
 
         <View style={styles.statsContainer}>
-          <Card variant="outlined" style={styles.statCard}>
-            <View style={styles.statIconContainer}>
-              <Text style={styles.statIcon}>🏠</Text>
-            </View>
-            <Text style={styles.statNumber}>{stats.activeListings}</Text>
-            <Text style={styles.statLabel}>Active listings</Text>
-          </Card>
+          <StatTile
+            label="Active listings"
+            value={stats.activeListings}
+            icon="home-outline"
+            tone="primary"
+          />
 
-          <Card variant="outlined" style={styles.statCard}>
-            <View style={styles.statIconContainer}>
-              <Text style={styles.statIcon}>📩</Text>
-            </View>
-            <Text style={styles.statNumber}>{stats.newEnquiries}</Text>
-            <Text style={styles.statLabel}>New enquiries</Text>
-          </Card>
+          <StatTile
+            label="New enquiries"
+            value={stats.newEnquiries}
+            icon="mail-outline"
+            tone="warning"
+          />
         </View>
 
         {/* Quick Actions */}
@@ -190,7 +178,7 @@ export default function BrokerHomeScreen() {
             onPress={() => router.push("/broker-enquiries")}
           >
             <View style={styles.actionIconContainer}>
-              <Text style={styles.actionIcon}>💬</Text>
+              <Icon name="chatbubble-ellipses-outline" size="xl" color={theme.colors.primary[800]} />
             </View>
             <View style={styles.actionTextContainer}>
               <Text style={styles.actionTitle}>Customer enquiries</Text>
@@ -206,7 +194,7 @@ export default function BrokerHomeScreen() {
             onPress={() => router.push("/broker-properties")}
           >
             <View style={styles.actionIconContainer}>
-              <Text style={styles.actionIcon}>🏘️</Text>
+              <Icon name="home-outline" size="xl" color={theme.colors.primary[800]} />
             </View>
             <View style={styles.actionTextContainer}>
               <Text style={styles.actionTitle}>My properties</Text>
@@ -241,27 +229,20 @@ export default function BrokerHomeScreen() {
             <Text style={styles.stateText}>Loading your dashboard…</Text>
           </View>
         ) : error ? (
-          <View style={styles.stateCard}>
-            <Text style={styles.stateTitle}>Couldn&apos;t load activity</Text>
-            <Text style={styles.stateText}>{error}</Text>
-            <Button title="Try again" variant="outline" onPress={() => {
-              // Trigger reload by updating a state or using router
-              router.push("/broker-home");
-            }} />
-          </View>
+          <ErrorState
+            title="Couldn&apos;t load activity"
+            message={error}
+            actionLabel="Try again"
+            onAction={fetchBrokerData}
+          />
         ) : properties.length === 0 ? (
-          <View style={styles.stateCard}>
-            <Text style={styles.emptyIcon}>📋</Text>
-            <Text style={styles.stateTitle}>Nothing here yet</Text>
-            <Text style={styles.stateText}>
-              Your property activity and customer enquiries will appear here.
-            </Text>
-            <Button
-              title="Add your first property"
-              variant="primary"
-              onPress={() => router.push("/add-property")}
-            />
-          </View>
+          <EmptyState
+            icon="document-text-outline"
+            title="Nothing here yet"
+            message="Your property activity and customer enquiries will appear here."
+            actionLabel="Add your first property"
+            onAction={() => router.push("/add-property")}
+          />
         ) : (
           <View style={styles.propertiesList}>
             {properties.slice(0, 5).map((property) => (
@@ -315,9 +296,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  profileIcon: {
-    fontSize: 22,
-  },
   welcomeCard: {
     backgroundColor: theme.colors.primary[800],
     borderRadius: theme.borderRadius["3xl"],
@@ -354,32 +332,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: theme.space.md,
     marginBottom: theme.space["2xl"],
-  },
-  statCard: {
-    flex: 1,
-    padding: theme.space.lg,
-  },
-  statIconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: theme.borderRadius.xl,
-    backgroundColor: theme.colors.primary[50],
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: theme.space.md,
-  },
-  statIcon: {
-    fontSize: 22,
-  },
-  statNumber: {
-    fontSize: theme.typography.fontSize["3xl"],
-    fontWeight: theme.typography.fontWeight.extrabold,
-    color: theme.colors.primary[800],
-  },
-  statLabel: {
-    fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.text.tertiary,
-    marginTop: theme.space.xs,
   },
   actionsContainer: {
     gap: theme.space.md,

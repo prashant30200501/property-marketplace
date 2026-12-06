@@ -14,6 +14,9 @@ import {
     View,
 } from "react-native";
 
+import { Icon } from "./ui/Icon";
+import { theme } from "../constants/theme";
+
 type KycCameraProps = {
   facing: CameraType;
   title: string;
@@ -147,7 +150,7 @@ export default function KycCamera({
             style={styles.iconButton}
             onPress={onCancel}
           >
-            <Text style={styles.iconText}>✕</Text>
+            <Icon name="close" size="md" color="#FFFFFF" />
           </Pressable>
 
           <Text style={styles.title}>{title}</Text>
@@ -158,13 +161,17 @@ export default function KycCamera({
                 style={styles.iconButton}
                 onPress={toggleFlash}
               >
-                <Text style={styles.iconText}>
-                  {flash === "off"
-                    ? "⚡"
-                    : flash === "on"
-                      ? "⚡"
-                      : "A⚡"}
-                </Text>
+                <Icon
+                  name={
+                    flash === "off"
+                      ? "flash-off-outline"
+                      : flash === "on"
+                      ? "flash-outline"
+                      : "flash-outline"
+                  }
+                  size="md"
+                  color="#FFFFFF"
+                />
               </Pressable>
             )}
 
@@ -172,9 +179,11 @@ export default function KycCamera({
               style={styles.iconButton}
               onPress={() => setTorch((current) => !current)}
             >
-              <Text style={styles.iconText}>
-                {torch ? "🔦" : "💡"}
-              </Text>
+              <Icon
+                name={torch ? "flashlight-outline" : "flashlight-outline"}
+                size="md"
+                color="#FFFFFF"
+              />
             </Pressable>
           </View>
         </View>
@@ -209,9 +218,7 @@ export default function KycCamera({
             style={styles.flipButton}
             onPress={toggleCamera}
           >
-            <Text style={styles.flipText}>
-              🔄
-            </Text>
+            <Icon name="swap-vertical" size="xl" color="#FFFFFF" />
             <Text style={styles.flipLabel}>
               Flip
             </Text>
@@ -226,7 +233,7 @@ export default function KycCamera({
             disabled={capturing}
           >
             {capturing ? (
-              <ActivityIndicator color="#173F35" />
+              <ActivityIndicator color={theme.colors.primary[800]} />
             ) : (
               <View style={styles.captureInner} />
             )}
@@ -254,7 +261,7 @@ const styles = StyleSheet.create({
 
   permissionScreen: {
     flex: 1,
-    backgroundColor: "#173F35",
+    backgroundColor: theme.colors.primary[800],
     alignItems: "center",
     justifyContent: "center",
     padding: 30,
@@ -269,7 +276,7 @@ const styles = StyleSheet.create({
   },
 
   permissionText: {
-    color: "#E8EFEA",
+    color: theme.colors.primary[50],
     fontSize: 15,
     lineHeight: 22,
     textAlign: "center",
@@ -284,7 +291,7 @@ const styles = StyleSheet.create({
   },
 
   primaryButtonText: {
-    color: "#173F35",
+    color: theme.colors.primary[800],
     fontSize: 16,
     fontWeight: "700",
   },
@@ -443,7 +450,7 @@ const styles = StyleSheet.create({
     borderRadius: 30,
     backgroundColor: "#FFFFFF",
     borderWidth: 3,
-    borderColor: "#173F35",
+    borderColor: theme.colors.primary[800],
   },
 
   bottomSpacer: {

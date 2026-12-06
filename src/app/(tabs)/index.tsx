@@ -22,6 +22,7 @@ import { theme } from "../../constants/theme";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { Card } from "../../components/ui/Card";
+import { Icon } from "../../components/ui/Icon";
 
 type Role = "Customer" | "Broker";
 
@@ -281,11 +282,13 @@ export default function LoginScreen() {
               keyboardType="email-address"
               autoCapitalize="none"
               error={emailError}
-              leftIcon={isEmail ? (
-                <Text style={styles.inputIcon}>✉</Text>
-              ) : (
-                <Text style={styles.inputIcon}>☎</Text>
-              )}
+              leftIcon={
+                <Icon
+                  name={isEmail ? "mail-outline" : "call-outline"}
+                  size="md"
+                  color={theme.colors.text.tertiary}
+                />
+              }
             />
 
             {/* Email password */}
@@ -318,15 +321,23 @@ export default function LoginScreen() {
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
                   error={passwordError}
-                  leftIcon={<Text style={styles.inputIcon}>▣</Text>}
+                  leftIcon={
+                    <Icon
+                      name="lock-closed-outline"
+                      size="md"
+                      color={theme.colors.text.tertiary}
+                    />
+                  }
                   rightIcon={
                     <Pressable
                       onPress={() => setShowPassword(!showPassword)}
                       hitSlop={10}
                     >
-                      <Text style={styles.showPassword}>
-                        {showPassword ? "HIDE" : "SHOW"}
-                      </Text>
+                      <Icon
+                        name={showPassword ? "eye" : "eye-outline"}
+                        size="md"
+                        color={theme.colors.primary[600]}
+                      />
                     </Pressable>
                   }
                 />
@@ -346,7 +357,13 @@ export default function LoginScreen() {
                   size="lg"
                   keyboardType="numeric"
                   maxLength={6}
-                  leftIcon={<Text style={styles.inputIcon}>✉</Text>}
+                  leftIcon={
+                    <Icon
+                      name="key-outline"
+                      size="md"
+                      color={theme.colors.text.tertiary}
+                    />
+                  }
                 />
               </>
             )}
@@ -373,7 +390,7 @@ export default function LoginScreen() {
               fullWidth
               onPress={handleGoogleLogin}
               disabled={role !== "Customer" || googleLoading}
-              leftIcon={<Text style={styles.googleG}>G</Text>}
+              leftIcon={<Icon name="logo-google" size="md" color="#4285F4" />}
               style={styles.googleButton}
             />
 
@@ -584,19 +601,5 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     textAlign: "center",
     marginTop: theme.space["2xl"],
-  },
-  googleG: {
-    color: "#4285F4",
-    fontSize: theme.typography.fontSize.lg,
-    fontWeight: theme.typography.fontWeight.extrabold,
-    marginRight: theme.space.md,
-  },
-  inputIcon: {
-    fontSize: 20,
-  },
-  showPassword: {
-    color: theme.colors.primary[600],
-    fontSize: theme.typography.fontSize.xs,
-    fontWeight: theme.typography.fontWeight.extrabold,
   },
 });

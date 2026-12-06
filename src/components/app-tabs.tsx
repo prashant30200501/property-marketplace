@@ -1,26 +1,7 @@
 import { Tabs } from "expo-router";
-import { Platform, StyleSheet, Text, View } from "react-native";
-
-const GREEN = "#173F35";
-const MUTED = "#89928B";
-const BORDER = "#E8ECE7";
-const BACKGROUND = "#FFFFFF";
-
-function TabIcon({
-  emoji,
-  focused,
-}: {
-  emoji: string;
-  focused: boolean;
-}) {
-  return (
-    <View style={[styles.iconContainer, focused && styles.activeIcon]}>
-      <Text style={[styles.icon, focused && styles.activeIconText]}>
-        {emoji}
-      </Text>
-    </View>
-  );
-}
+import { Platform, StyleSheet, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { theme } from "../constants/theme";
 
 export default function AppTabs() {
   return (
@@ -28,8 +9,8 @@ export default function AppTabs() {
       initialRouteName="index"
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: GREEN,
-        tabBarInactiveTintColor: MUTED,
+        tabBarActiveTintColor: theme.colors.primary[800],
+        tabBarInactiveTintColor: theme.colors.text.tertiary,
         tabBarLabelStyle: styles.label,
         tabBarStyle: styles.tabBar,
         tabBarItemStyle: styles.tabItem,
@@ -40,8 +21,14 @@ export default function AppTabs() {
         name="index"
         options={{
           title: "Home",
-          tabBarIcon: ({ focused }) => (
-            <TabIcon emoji="⌂" focused={focused} />
+          tabBarIcon: ({ focused, color }) => (
+            <View style={[styles.iconContainer, focused && { backgroundColor: theme.colors.primary[100] }]}>
+              <Ionicons
+                name={focused ? "home" : "home-outline"}
+                size={24}
+                color={focused ? theme.colors.primary[800] : color}
+              />
+            </View>
           ),
         }}
       />
@@ -50,8 +37,14 @@ export default function AppTabs() {
         name="explore"
         options={{
           title: "Explore",
-          tabBarIcon: ({ focused }) => (
-            <TabIcon emoji="⌕" focused={focused} />
+          tabBarIcon: ({ focused, color }) => (
+            <View style={[styles.iconContainer, focused && { backgroundColor: theme.colors.primary[100] }]}>
+              <Ionicons
+                name={focused ? "compass" : "compass-outline"}
+                size={24}
+                color={focused ? theme.colors.primary[800] : color}
+              />
+            </View>
           ),
         }}
       />
@@ -60,8 +53,14 @@ export default function AppTabs() {
         name="saved"
         options={{
           title: "Saved",
-          tabBarIcon: ({ focused }) => (
-            <TabIcon emoji="♡" focused={focused} />
+          tabBarIcon: ({ focused, color }) => (
+            <View style={[styles.iconContainer, focused && { backgroundColor: theme.colors.primary[100] }]}>
+              <Ionicons
+                name={focused ? "heart" : "heart-outline"}
+                size={24}
+                color={focused ? theme.colors.primary[800] : color}
+              />
+            </View>
           ),
         }}
       />
@@ -70,8 +69,14 @@ export default function AppTabs() {
         name="my-enquiries"
         options={{
           title: "Enquiries",
-          tabBarIcon: ({ focused }) => (
-            <TabIcon emoji="▤" focused={focused} />
+          tabBarIcon: ({ focused, color }) => (
+            <View style={[styles.iconContainer, focused && { backgroundColor: theme.colors.primary[100] }]}>
+              <Ionicons
+                name={focused ? "document-text" : "document-text-outline"}
+                size={24}
+                color={focused ? theme.colors.primary[800] : color}
+              />
+            </View>
           ),
         }}
       />
@@ -80,8 +85,14 @@ export default function AppTabs() {
         name="my-account"
         options={{
           title: "Account",
-          tabBarIcon: ({ focused }) => (
-            <TabIcon emoji="♙" focused={focused} />
+          tabBarIcon: ({ focused, color }) => (
+            <View style={[styles.iconContainer, focused && { backgroundColor: theme.colors.primary[100] }]}>
+              <Ionicons
+                name={focused ? "person" : "person-outline"}
+                size={24}
+                color={focused ? theme.colors.primary[800] : color}
+              />
+            </View>
           ),
         }}
       />
@@ -91,8 +102,8 @@ export default function AppTabs() {
 
 const styles = StyleSheet.create({
   tabBar: {
-    backgroundColor: BACKGROUND,
-    borderTopColor: BORDER,
+    backgroundColor: theme.colors.background.secondary,
+    borderTopColor: theme.colors.border.light,
     borderTopWidth: 1,
     height: Platform.OS === "ios" ? 86 : 66,
     paddingTop: 7,
@@ -110,23 +121,10 @@ const styles = StyleSheet.create({
   },
 
   iconContainer: {
-    width: 38,
+    width: 40,
     height: 28,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 12,
-  },
-
-  activeIcon: {
-    backgroundColor: "#E5EDE7",
-  },
-
-  icon: {
-    fontSize: 23,
-    color: MUTED,
-  },
-
-  activeIconText: {
-    color: GREEN,
+    borderRadius: theme.borderRadius.lg,
   },
 });

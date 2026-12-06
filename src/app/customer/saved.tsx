@@ -2,16 +2,21 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
-    ActivityIndicator,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
-import { getProperties } from "../../services/api";
+import { getProperties, getPropertyPhotos } from "../../services/api";
+import { theme } from "../../constants/theme";
+import { PropertyCard, type PropertyData } from "../../components/ui/PropertyCard";
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  PropertyCardSkeleton,
+} from "../../components/ui";
 
-const GREEN = "#173F35";
 const SAVED_KEY = "nestora_saved_properties";
 
 type Property = {
@@ -21,6 +26,8 @@ type Property = {
   pincode?: string;
   price: number | string;
   property_type?: string;
+  description?: string;
+  coverPhotoUrl?: string;
 };
 
 export default function SavedScreen() {
@@ -40,12 +47,22 @@ export default function SavedScreen() {
       ]);
 
       const savedIds: string[] = savedJson ? JSON.parse(savedJson) : [];
-
-      setProperties(
-        (Array.isArray(allProperties) ? allProperties : []).filter(
-          (property: Property) => savedIds.includes(String(property.id))
-        )
+      const saved = (Array.isArray(allProperties) ? allProperties : []).filter(
+        (property: Property) => savedIds.includes(String(property.id))
       );
+
+      const savedWithPhotos = await Promise.all(
+        saved.map(async (property) => {
+          try {
+            const photos = await getPropertyPhotos(String(property.id));
+            return { ...property, coverPhotoUrl: photos[0]?.imageUrl };
+          } catch {
+            return property;
+          }
+        })
+      );
+
+      setProperties(savedWithPhotos);
     } catch (e) {
       console.error("Failed to load saved properties:", e);
       setError("We couldn't load your saved properties.");
@@ -76,168 +93,129 @@ export default function SavedScreen() {
       : String(price);
   }
 
+  function mapToCardData(property: Property): PropertyData {
+    const isCommercial = property.property_type?.toLowerCase() === "commercial";
+    return {
+      id: String(property.id),
+      title: property.title,
+      location: property.address || "Location not provided",
+      price: formatPrice(property.price),
+      type: property.property_type || "Property",
+      propertyType: isCommercial ? "commercial" : "residential",
+      listingType: "Buy",
+      status: "available",
+      coverPhotoUrl: property.coverPhotoUrl,
+      saved: true,
+      onSaveToggle: () => void removeSaved(property.id),
+      onPress: () =>
+        router.push({
+          pathname: "/property-details",
+          params: { id: String(property.id) },
+        }),
+      details: property.description,
+    };
+  }
+
   return (
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={styles.eyebrow}>YOUR COLLECTION</Text>
-      <Text style={styles.title}>Saved properties</Text>
-      <Text style={styles.subtitle}>
-        Keep the places you love close at hand.
-      </Text>
+      <View style={styles.header}>
+        <Text style={styles.eyebrow}>Your collection</Text>
+        <Text style={styles.title}>Saved properties</Text>
+        <Text style={styles.subtitle}>Keep the places you love close at hand.</Text>
+      </View>
 
       {loading ? (
-        <View style={styles.state}>
-          <ActivityIndicator color={GREEN} size="large" />
-          <Text style={styles.message}>Loading saved properties…</Text>
+        <View style={styles.list}>
+          {[0, 1].map((key) => (
+            <PropertyCardSkeleton key={key} variant="horizontal" />
+          ))}
         </View>
       ) : error ? (
-        <View style={styles.state}>
-          <Text style={styles.message}>{error}</Text>
-          <Pressable style={styles.button} onPress={loadSavedProperties}>
-            <Text style={styles.buttonText}>Try again</Text>
-          </Pressable>
-        </View>
+        <ErrorState
+          icon="heart-outline"
+          title="Couldn't load saved properties"
+          message={error}
+          actionLabel="Try again"
+          onAction={loadSavedProperties}
+        />
       ) : properties.length === 0 ? (
-        <View style={styles.state}>
-          <Text style={styles.heart}>♡</Text>
-          <Text style={styles.emptyTitle}>Nothing saved yet</Text>
-          <Text style={styles.message}>
-            Tap the heart on any property to save it here.
-          </Text>
-          <Pressable
-            style={styles.button}
-            onPress={() => router.push("/customer/explore")}
-          >
-            <Text style={styles.buttonText}>Explore properties</Text>
-          </Pressable>
-        </View>
+        <EmptyState
+          icon="heart-outline"
+          title="Nothing saved yet"
+          message="Tap the heart on any property to save it here."
+          actionLabel="Explore properties"
+          onAction={() => router.push("/customer/explore")}
+        />
       ) : (
-        properties.map((property) => (
-          <View key={String(property.id)} style={styles.card}>
-            <Pressable
-              style={styles.cardMain}
-              onPress={() =>
-                router.push({
-                  pathname: "/property-details",
-                  params: { id: String(property.id) },
-                })
-              }
-            >
-              <View style={styles.image}>
-                <Text style={styles.imageEmoji}>
-                  {property.property_type === "commercial" ? "🏢" : "🏡"}
-                </Text>
-              </View>
-              <View style={styles.info}>
-                <Text style={styles.price}>{formatPrice(property.price)}</Text>
-                <Text style={styles.propertyTitle} numberOfLines={2}>
-                  {property.title}
-                </Text>
-                <Text style={styles.address} numberOfLines={2}>
-                  📍 {property.address || "Location not provided"}
-                </Text>
-                {property.pincode ? (
-                  <Text style={styles.pin}>PIN {property.pincode}</Text>
-                ) : null}
-              </View>
-            </Pressable>
-
-            <Pressable
-              style={styles.removeButton}
-              onPress={() => void removeSaved(property.id)}
-            >
-              <Text style={styles.removeText}>♥  Remove from saved</Text>
-            </Pressable>
-          </View>
-        ))
+        <View style={styles.list}>
+          {properties.map((property) => (
+            <View key={String(property.id)} style={styles.cardWrap}>
+              <PropertyCard
+                property={mapToCardData(property)}
+                variant="horizontal"
+                showSaveButton
+                onSaveToggle={() => void removeSaved(property.id)}
+                onPress={() =>
+                  router.push({
+                    pathname: "/property-details",
+                    params: { id: String(property.id) },
+                  })
+                }
+              />
+              <Button
+                title="Remove from saved"
+                variant="ghost"
+                size="sm"
+                fullWidth
+                onPress={() => void removeSaved(property.id)}
+                style={styles.removeButton}
+              />
+            </View>
+          ))}
+        </View>
       )}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F8F8F5" },
-  content: { padding: 20, paddingTop: 28, paddingBottom: 40 },
+  container: { flex: 1, backgroundColor: theme.colors.background.primary },
+  content: { padding: theme.space.xl, paddingBottom: theme.space["3xl"] },
+  header: { marginBottom: theme.space.xl },
   eyebrow: {
-    color: "#668674",
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 2,
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
   },
   title: {
-    color: GREEN,
-    fontSize: 28,
-    fontWeight: "800",
-    marginTop: 8,
+    color: theme.colors.primary[800],
+    fontSize: theme.typography.fontSize["3xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
+    letterSpacing: -0.5,
+    marginTop: theme.space.xs,
   },
-  subtitle: { color: "#788078", fontSize: 13, marginTop: 7 },
-  state: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    padding: 28,
-    alignItems: "center",
-    marginTop: 28,
-    borderWidth: 1,
-    borderColor: "#E8ECE7",
+  subtitle: {
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.sm,
+    marginTop: theme.space.xs,
   },
-  heart: { color: GREEN, fontSize: 54 },
-  emptyTitle: {
-    color: GREEN,
-    fontSize: 18,
-    fontWeight: "800",
-    marginTop: 8,
+  list: {
+    gap: theme.space.lg,
   },
-  message: {
-    color: "#788078",
-    fontSize: 13,
-    lineHeight: 20,
-    textAlign: "center",
-    marginTop: 10,
+  cardWrap: {
+    gap: 0,
   },
-  button: {
-    backgroundColor: GREEN,
-    borderRadius: 11,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    marginTop: 18,
-  },
-  buttonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
-  card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 17,
-    marginTop: 20,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "#E8ECE7",
-  },
-  cardMain: { flexDirection: "row", padding: 12 },
-  image: {
-    width: 105,
-    minHeight: 120,
-    backgroundColor: "#E5EDE7",
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  imageEmoji: { fontSize: 42 },
-  info: { flex: 1, paddingLeft: 13, justifyContent: "center" },
-  price: { color: GREEN, fontSize: 17, fontWeight: "900" },
-  propertyTitle: {
-    color: "#263B30",
-    fontSize: 14,
-    fontWeight: "800",
-    marginTop: 5,
-  },
-  address: { color: "#788078", fontSize: 11, marginTop: 7, lineHeight: 16 },
-  pin: { color: "#668674", fontSize: 10, marginTop: 6 },
   removeButton: {
-    borderTopWidth: 1,
-    borderTopColor: "#EEF0EC",
-    padding: 12,
-    alignItems: "center",
+    borderRadius: theme.borderRadius.lg,
+    backgroundColor: theme.colors.background.secondary,
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
+    ...theme.shadows.xs,
   },
-  removeText: { color: "#A94752", fontSize: 12, fontWeight: "700" },
 });

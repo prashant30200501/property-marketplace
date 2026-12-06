@@ -1,16 +1,12 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import {
-    ActivityIndicator,
-    Alert,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
-} from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { getProperties, updateProperty } from "../services/api";
+import { theme } from "../constants/theme";
+import { Button } from "../components/ui/Button";
+import { Input } from "../components/ui/Input";
+import { Card } from "../components/ui/Card";
+import { PropertyCardSkeleton } from "../components/ui/Skeletons";
 
 export default function EditPropertyScreen() {
   const router = useRouter();
@@ -161,10 +157,12 @@ export default function EditPropertyScreen() {
   if (loading) {
     return (
       <View style={styles.loadingScreen}>
-        <ActivityIndicator size="large" color="#173F35" />
-        <Text style={styles.loadingText}>
-          Loading property...
-        </Text>
+        <View style={styles.loadingList}>
+          <PropertyCardSkeleton variant="horizontal" />
+          <PropertyCardSkeleton variant="horizontal" />
+          <PropertyCardSkeleton variant="horizontal" />
+        </View>
+        <Text style={styles.loadingText}>Loading property…</Text>
       </View>
     );
   }
@@ -195,20 +193,18 @@ export default function EditPropertyScreen() {
       </View>
 
       {/* Form */}
-      <View style={styles.card}>
+      <Card style={styles.card}>
         <Text style={styles.sectionTitle}>
           Property information
         </Text>
 
         {/* Title */}
-        <Text style={styles.label}>PROPERTY TITLE</Text>
-
-        <TextInput
-          style={styles.input}
+        <Input
+          label="Property Title"
           placeholder="Enter property title"
-          placeholderTextColor="#999"
           value={title}
           onChangeText={setTitle}
+          size="lg"
         />
 
         {/* Property type */}
@@ -241,73 +237,58 @@ export default function EditPropertyScreen() {
         </View>
 
         {/* Price */}
-        <Text style={styles.label}>PRICE</Text>
-
-        <TextInput
-          style={styles.input}
+        <Input
+          label="Price"
           placeholder="Enter property price"
-          placeholderTextColor="#999"
           value={price}
           onChangeText={setPrice}
           keyboardType="numeric"
+          size="lg"
         />
 
         {/* Address */}
-        <Text style={styles.label}>ADDRESS</Text>
-
-        <TextInput
-          style={styles.input}
+        <Input
+          label="Address"
           placeholder="Enter property address"
-          placeholderTextColor="#999"
           value={address}
           onChangeText={setAddress}
+          size="lg"
         />
 
         {/* PIN */}
-        <Text style={styles.label}>PIN CODE</Text>
-
-        <TextInput
-          style={styles.input}
+        <Input
+          label="PIN Code"
           placeholder="Enter 6-digit PIN code"
-          placeholderTextColor="#999"
           value={pincode}
           onChangeText={setPincode}
           keyboardType="numeric"
           maxLength={6}
+          size="lg"
         />
 
         {/* Description */}
-        <Text style={styles.label}>DESCRIPTION</Text>
-
-        <TextInput
-          style={[styles.input, styles.descriptionInput]}
+        <Input
+          label="Description"
           placeholder="Describe the property"
-          placeholderTextColor="#999"
           value={description}
           onChangeText={setDescription}
           multiline
-          textAlignVertical="top"
+          numberOfLines={4}
+          size="lg"
         />
 
         {/* Save */}
-        <Pressable
+        <Button
+          title={saving ? "Saving changes..." : "Save Changes"}
+          variant="accent"
+          size="lg"
+          fullWidth
           onPress={handleSave}
           disabled={saving}
-          style={({ pressed }) => [
-            styles.saveButton,
-            pressed && styles.buttonPressed,
-            saving && styles.saveButtonDisabled,
-          ]}
-        >
-          {saving ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
-            <Text style={styles.saveButtonText}>
-              Save Changes
-            </Text>
-          )}
-        </Pressable>
-      </View>
+          loading={saving}
+          style={styles.saveButton}
+        />
+      </Card>
 
       <Text style={styles.footer}>
         Your business. Your properties. Nestora.
@@ -319,168 +300,143 @@ export default function EditPropertyScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8F8F5",
+    backgroundColor: theme.colors.background.primary,
   },
 
   content: {
-    padding: 20,
-    paddingTop: 30,
-    paddingBottom: 40,
+    padding: theme.space.xl,
+    paddingTop: theme.space["2xl"],
+    paddingBottom: theme.space["3xl"],
   },
 
   loadingScreen: {
     flex: 1,
-    backgroundColor: "#F8F8F5",
+    backgroundColor: theme.colors.background.primary,
     alignItems: "center",
     justifyContent: "center",
   },
 
+  loadingList: {
+    gap: theme.space.lg,
+    marginBottom: theme.space.lg,
+    width: "100%",
+    maxWidth: 340,
+    alignSelf: "center",
+  },
+
   loadingText: {
-    color: "#777",
-    fontSize: 13,
-    marginTop: 12,
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.sm,
+    marginTop: theme.space.md,
+    textAlign: "center",
   },
 
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    marginBottom: 24,
+    marginBottom: theme.space.lg,
   },
 
   eyebrow: {
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 1.8,
-    color: "#47765E",
-    marginBottom: 6,
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.extrabold,
+    letterSpacing: theme.typography.letterSpacing.wider,
+    color: theme.colors.accent[600],
+    marginBottom: theme.space.xs,
   },
 
   heading: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: "#173F35",
+    fontSize: theme.typography.fontSize["3xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
+    color: theme.colors.primary[800],
   },
 
   subtitle: {
-    fontSize: 13,
-    color: "#777",
-    marginTop: 6,
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.tertiary,
+    marginTop: theme.space.xs,
   },
 
   backButton: {
-    backgroundColor: "#E5EDE7",
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 10,
+    backgroundColor: theme.colors.background.tertiary,
+    paddingVertical: theme.space.md,
+    paddingHorizontal: theme.space.lg,
+    borderRadius: theme.borderRadius.lg,
     borderWidth: 1,
-    borderColor: "#D5E2DA",
+    borderColor: theme.colors.border.main,
   },
 
   backButtonText: {
-    color: "#173F35",
-    fontSize: 13,
-    fontWeight: "700",
+    color: theme.colors.primary[800],
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.bold,
   },
 
   card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 20,
-    padding: 20,
+    backgroundColor: theme.colors.background.secondary,
+    borderRadius: theme.borderRadius["3xl"],
+    padding: theme.space.xl,
     borderWidth: 1,
-    borderColor: "#EAECE8",
+    borderColor: theme.colors.border.light,
+    ...theme.shadows.xs,
   },
 
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#202A25",
-    marginBottom: 22,
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.text.primary,
+    marginBottom: theme.space.lg,
   },
 
   label: {
-    color: "#173F35",
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 1.1,
-    marginBottom: 9,
-    marginTop: 4,
-  },
-
-  input: {
-    minHeight: 52,
-    borderWidth: 1,
-    borderColor: "#DDE2DD",
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    fontSize: 14,
-    color: "#263B30",
-    backgroundColor: "#FFFFFF",
-    marginBottom: 18,
-  },
-
-  descriptionInput: {
-    minHeight: 120,
+    color: theme.colors.text.primary,
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.extrabold,
+    marginBottom: theme.space.sm,
+    marginTop: theme.space.xs,
+    letterSpacing: theme.typography.letterSpacing.wide,
   },
 
   typeSelector: {
     flexDirection: "row",
-    gap: 8,
-    marginBottom: 18,
+    gap: theme.space.md,
+    marginBottom: theme.space.xl,
   },
 
   typeButton: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#DDE2DD",
-    borderRadius: 10,
-    paddingVertical: 12,
+    borderColor: theme.colors.border.main,
+    borderRadius: theme.borderRadius.lg,
+    paddingVertical: theme.space.md,
     alignItems: "center",
+    backgroundColor: theme.colors.background.secondary,
   },
 
   typeButtonSelected: {
-    backgroundColor: "#173F35",
-    borderColor: "#173F35",
+    backgroundColor: theme.colors.primary[800],
+    borderColor: theme.colors.primary[800],
   },
 
   typeButtonText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#777",
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.text.tertiary,
   },
 
   typeButtonTextSelected: {
-    color: "#FFFFFF",
+    color: theme.colors.text.inverse,
   },
 
   saveButton: {
-    minHeight: 54,
-    backgroundColor: "#D4A017",
-    borderRadius: 13,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 4,
-  },
-
-  saveButtonDisabled: {
-    opacity: 0.65,
-  },
-
-  buttonPressed: {
-    opacity: 0.82,
-  },
-
-  saveButtonText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "800",
+    marginTop: theme.space.xl,
   },
 
   footer: {
     textAlign: "center",
-    color: "#8A918B",
-    fontSize: 12,
-    marginTop: 28,
+    color: theme.colors.text.quaternary,
+    fontSize: theme.typography.fontSize.xs,
+    marginTop: theme.space.xl,
   },
 });

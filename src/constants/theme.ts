@@ -1,6 +1,10 @@
 /**
- * Unified Design System - Nestora Property Marketplace
- * Single source of truth for colors, spacing, typography, shadows, and border radius
+ * Unified Design System — Nestora Property Marketplace
+ * Single source of truth for colors, spacing, typography, shadows, and border radius.
+ *
+ * Brand: premium real-estate identity built on a deep aubergine-purple
+ * primary with a warm amber accent used sparingly for highlights and
+ * "new activity" emphasis.
  */
 
 // ============================================================================
@@ -8,29 +12,29 @@
 // ============================================================================
 
 export const colors = {
-  // Primary brand colors (green theme - used across main app)
+  // Primary brand colors (deep purple - used across main app)
   primary: {
-    50: '#F0F4F2',
-    100: '#DCE8E3',
-    200: '#B9D1C7',
-    300: '#8FB7A5',
-    400: '#619A7F',
-    500: '#3D7D5A',  // Main brand green
-    600: '#2D6348',
-    700: '#1E4A36',
-    800: '#173F35',  // Primary dark (was primary)
-    900: '#0E2D26',
-    950: '#061813',
+    50: '#F4F1FB',
+    100: '#E4DEF6',
+    200: '#C6BCEB',
+    300: '#A291D8',
+    400: '#7C5FC4',
+    500: '#5B3FB8', // Main brand purple
+    600: '#46309B',
+    700: '#372479',
+    800: '#2B1A61', // Primary dark (headings, dark surfaces, CTA)
+    900: '#1E1247',
+    950: '#110A2E',
   },
 
-  // Secondary/accent (gold - used sparingly for highlights)
+  // Secondary/accent (warm amber - used sparingly for highlights)
   accent: {
     50: '#FFFDF5',
     100: '#FFF8E1',
     200: '#FFF0B3',
     300: '#FFE480',
     400: '#FFD74D',
-    500: '#D4A017',  // Gold accent
+    500: '#D4A017', // Amber accent
     600: '#B8860B',
     700: '#8B6508',
     800: '#6B4A06',
@@ -77,31 +81,31 @@ export const colors = {
 
   // Background colors
   background: {
-    primary: '#F8F8F5',      // Main app background
-    secondary: '#FFFFFF',    // Card/surface background
-    tertiary: '#F0F4F2',     // Subtle section backgrounds
-    inverse: '#173F35',      // Dark backgrounds (headers, modals)
+    primary: '#F8F7FB', // Main app background (cool lavender-white)
+    secondary: '#FFFFFF', // Card/surface background
+    tertiary: '#F4F1FB', // Subtle section backgrounds
+    inverse: '#2B1A61', // Dark backgrounds (headers, modals)
   },
 
   // Text colors
   text: {
-    primary: '#1A2A24',      // Main headings
-    secondary: '#4A5D55',    // Body text
-    tertiary: '#7B827C',     // Muted/placeholder text
-    quaternary: '#929890',   // Disabled/very muted
-    inverse: '#FFFFFF',      // On dark backgrounds
-    accent: '#D4A017',       // Gold accent text
-    link: '#2D6348',         // Link/action text
+    primary: '#211B36', // Main headings
+    secondary: '#4A4363', // Body text
+    tertiary: '#7B7490', // Muted/placeholder text
+    quaternary: '#9C95AE', // Disabled/very muted
+    inverse: '#FFFFFF', // On dark backgrounds
+    accent: '#B8860B', // Amber accent text
+    link: '#46309B', // Link/action text
     error: '#C62828',
     success: '#2E7D32',
   },
 
   // Border colors
   border: {
-    light: '#EEF0EC',
-    main: '#E8EBE5',
-    dark: '#DCE1DB',
-    focus: '#173F35',
+    light: '#EFEDF6',
+    main: '#E7E3F1',
+    dark: '#D8D2E8',
+    focus: '#2B1A61',
     error: '#EF9A9A',
   },
 
@@ -114,7 +118,7 @@ export const colors = {
     },
     pending: {
       bg: '#FFF8E1',
-      text: '#F57F17',
+      text: '#B8860B',
       border: '#FFECB3',
     },
     sold: {
@@ -123,24 +127,15 @@ export const colors = {
       border: '#BBDEFB',
     },
     rented: {
-      bg: '#F3E5F5',
-      text: '#7B1FA2',
-      border: '#E1BEE7',
+      bg: '#F4F1FB',
+      text: '#5B3FB8',
+      border: '#C6BCEB',
     },
     inactive: {
       bg: '#F5F5F5',
       text: '#757575',
       border: '#E0E0E0',
     },
-  },
-
-  // Legacy support (for gradual migration)
-  legacy: {
-    navy: '#0D1B2A',
-    navyLight: '#172A40',
-    gold: '#D4A017',
-    goldLight: '#E8BD4A',
-    authBackground: '#F7F8FA',
   },
 } as const;
 
@@ -168,11 +163,11 @@ export const spacing = {
 
 // Semantic spacing aliases
 export const space = {
-  xs: spacing[1],    // 4
-  sm: spacing[2],    // 8
-  md: spacing[3],    // 12
-  lg: spacing[4],    // 16
-  xl: spacing[5],    // 20
+  xs: spacing[1], // 4
+  sm: spacing[2], // 8
+  md: spacing[3], // 12
+  lg: spacing[4], // 16
+  xl: spacing[5], // 20
   '2xl': spacing[6], // 24
   '3xl': spacing[8], // 32
   '4xl': spacing[10], // 40
@@ -293,35 +288,35 @@ export const shadows = {
     elevation: 0,
   },
   xs: {
-    shadowColor: '#071321',
+    shadowColor: '#20184A',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 2,
     elevation: 1,
   },
   sm: {
-    shadowColor: '#071321',
+    shadowColor: '#20184A',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 4,
     elevation: 2,
   },
   md: {
-    shadowColor: '#071321',
+    shadowColor: '#20184A',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 8,
     elevation: 3,
   },
   lg: {
-    shadowColor: '#071321',
+    shadowColor: '#20184A',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.08,
     shadowRadius: 16,
     elevation: 5,
   },
   xl: {
-    shadowColor: '#071321',
+    shadowColor: '#20184A',
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.1,
     shadowRadius: 24,
@@ -329,7 +324,7 @@ export const shadows = {
   },
   // Colored shadows for primary buttons
   primary: {
-    shadowColor: '#173F35',
+    shadowColor: '#2B1A61',
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.22,
     shadowRadius: 9,

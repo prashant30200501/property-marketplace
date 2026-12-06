@@ -1,21 +1,15 @@
 
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import {
-    ActivityIndicator,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from "react-native";
+import { Pressable, ScrollView, StyleSheet, View, Text } from "react-native";
+import { theme } from "../constants/theme";
 import { Badge } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";
-import { Button } from "../components/ui/Button";
-import {
-    getAdminEnquiries,
-    type BrokerEnquiryResponse,
-} from "../services/api";
+import { EmptyState } from "../components/ui/EmptyState";
+import { ErrorState } from "../components/ui/ErrorState";
+import { PropertyCardSkeleton } from "../components/ui/Skeletons";
+import { StatTile } from "../components/ui/StatTile";
+import { getAdminEnquiries, type BrokerEnquiryResponse } from "../services/api";
 
 type AdminEnquiry = BrokerEnquiryResponse & {
   broker_name?: string | null;
@@ -81,64 +75,67 @@ export default function AdminEnquiriesScreen() {
 
       {/* Stats row */}
       <View style={styles.statsRow}>
-        <StatTile number={enquiries.length} label="Total" color="#173F35" />
-        <StatTile number={newCount} label="New" color="#D4A017" />
-        <StatTile number={activeCount} label="Active" color="#1565C0" />
-        <StatTile number={rejectedCount} label="Rejected" color="#C62828" />
+        <StatTile label="Total" value={enquiries.length} icon="receipt-outline" tone="primary" />
+        <StatTile label="New" value={newCount} icon="mail-unread-outline" tone="warning" />
+        <StatTile label="Active" value={activeCount} icon="time-outline" tone="success" />
+        <StatTile label="Rejected" value={rejectedCount} icon="close-circle-outline" tone="error" />
       </View>
 
       {/* Filter tabs */}
       <View style={styles.filterRow}>
-        <TouchableOpacity
-          style={[styles.filterTab, filter === "all" && styles.filterTabActive]}
+        <Pressable
+          style={({ pressed }) => [
+            styles.filterTab,
+            filter === "all" && styles.filterTabActive,
+            pressed && styles.filterTabPressed,
+          ]}
           onPress={() => setFilter("all")}
         >
           <Text style={[styles.filterText, filter === "all" && styles.filterTextActive]}>
             All ({enquiries.length})
           </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.filterTab, filter === "new" && styles.filterTabActive]}
+        </Pressable>
+        <Pressable
+          style={({ pressed }) => [
+            styles.filterTab,
+            filter === "new" && styles.filterTabActive,
+            pressed && styles.filterTabPressed,
+          ]}
           onPress={() => setFilter("new")}
         >
           <Text style={[styles.filterText, filter === "new" && styles.filterTextActive]}>
             New ({newCount})
           </Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       {loading && (
-        <View style={styles.stateCard}>
-          <ActivityIndicator size="large" color="#173F35" />
-          <Text style={styles.stateText}>Loading enquiries…</Text>
+        <View style={styles.list}>
+          {[0, 1, 2].map((key) => (
+            <PropertyCardSkeleton key={key} variant="horizontal" />
+          ))}
         </View>
       )}
 
-      {!!error && (
-        <Card style={styles.errorCard}>
-          <Text style={styles.errorText}>{error}</Text>
-          <Button
-            title="Retry"
-            variant="outline"
-            size="sm"
-            onPress={loadEnquiries}
-            style={{ marginTop: 12 }}
-          />
-        </Card>
+      {error && (
+        <ErrorState
+          title="Couldn't load enquiries"
+          message={error}
+          actionLabel="Try again"
+          onAction={loadEnquiries}
+        />
       )}
 
       {!loading && !error && filtered.length === 0 && (
-        <Card style={styles.emptyCard}>
-          <Text style={styles.emptyIcon}>🔍</Text>
-          <Text style={styles.emptyTitle}>
-            {filter === "new" ? "No new enquiries" : "No enquiries found"}
-          </Text>
-          <Text style={styles.emptyText}>
-            {filter === "new"
+        <EmptyState
+          icon="chatbox-ellipses-outline"
+          title={filter === "new" ? "No new enquiries" : "No enquiries found"}
+          message={
+            filter === "new"
               ? "All enquiries have been reviewed."
-              : "Enquiries from brokers will appear here once submitted."}
-          </Text>
-        </Card>
+              : "Enquiries from brokers will appear here once submitted."
+          }
+        />
       )}
 
       {!loading &&
@@ -200,174 +197,131 @@ export default function AdminEnquiriesScreen() {
   );
 }
 
-function StatTile({
-  number,
-  label,
-  color,
-}: {
-  number: number;
-  label: string;
-  color: string;
-}) {
-  return (
-    <View style={styles.statTile}>
-      <Text style={[styles.statNumber, { color }]}>{number}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F8F8F5" },
-  content: { padding: 20, paddingTop: 24, paddingBottom: 40 },
+  container: { flex: 1, backgroundColor: theme.colors.background.primary },
+  content: { padding: theme.space.xl, paddingTop: theme.space["2xl"], paddingBottom: theme.space["3xl"] },
   heading: {
-    fontSize: 27,
-    fontWeight: "700",
-    color: "#173F35",
-    marginBottom: 6,
+    fontSize: theme.typography.fontSize["3xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
+    color: theme.colors.primary[800],
+    marginBottom: theme.space.xs,
   },
   subtitle: {
-    fontSize: 14,
-    color: "#777",
-    lineHeight: 21,
-    marginBottom: 24,
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.tertiary,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.base,
+    marginBottom: theme.space.xl,
   },
   statsRow: {
     flexDirection: "row",
-    backgroundColor: "#173F35",
-    borderRadius: 16,
-    paddingVertical: 18,
-    paddingHorizontal: 12,
-    marginBottom: 20,
-    justifyContent: "space-around",
-  },
-  statTile: { alignItems: "center", flex: 1 },
-  statNumber: {
-    fontSize: 24,
-    fontWeight: "800",
-  },
-  statLabel: {
-    fontSize: 11,
-    color: "#D5E2DA",
-    marginTop: 4,
+    gap: theme.space.md,
+    marginBottom: theme.space.xl,
   },
   filterRow: {
     flexDirection: "row",
-    gap: 8,
-    marginBottom: 18,
+    gap: theme.space.md,
+    marginBottom: theme.space.xl,
   },
   filterTab: {
     flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 10,
-    backgroundColor: "#FFFFFF",
+    paddingVertical: theme.space.md,
+    paddingHorizontal: theme.space.lg,
+    borderRadius: theme.borderRadius.lg,
+    backgroundColor: theme.colors.background.secondary,
     borderWidth: 1,
-    borderColor: "#EAECE8",
+    borderColor: theme.colors.border.main,
     alignItems: "center",
   },
   filterTabActive: {
-    backgroundColor: "#173F35",
-    borderColor: "#173F35",
+    backgroundColor: theme.colors.primary[800],
+    borderColor: theme.colors.primary[800],
+  },
+  filterTabPressed: {
+    opacity: 0.8,
   },
   filterText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#777",
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.text.secondary,
   },
   filterTextActive: {
-    color: "#FFFFFF",
+    color: theme.colors.text.inverse,
   },
   card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    padding: 18,
+    backgroundColor: theme.colors.background.secondary,
+    borderRadius: theme.borderRadius["2xl"],
+    padding: theme.space.lg,
     borderWidth: 1,
-    borderColor: "#EAECE8",
-    marginBottom: 14,
+    borderColor: theme.colors.border.light,
+    marginBottom: theme.space.lg,
+    ...theme.shadows.xs,
   },
   cardTop: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 14,
+    marginBottom: theme.space.lg,
   },
   idRow: {
     flexDirection: "row",
     alignItems: "center",
     flex: 1,
     minWidth: 0,
-    gap: 6,
+    gap: theme.space.sm,
   },
   enquiryId: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#888",
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.text.quaternary,
     flex: 1,
   },
   unreadDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: "#D4A017",
+    backgroundColor: theme.colors.accent[500],
     flexShrink: 0,
   },
   sectionLabel: {
-    fontSize: 10,
-    fontWeight: "700",
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.extrabold,
     letterSpacing: 1,
-    color: "#999",
-    marginBottom: 6,
-    marginTop: 12,
+    color: theme.colors.text.tertiary,
+    marginBottom: theme.space.xs,
+    marginTop: theme.space.md,
   },
   sectionLabelMt: {
-    marginTop: 12,
+    marginTop: theme.space.md,
   },
   propertyId: {
-    fontSize: 13,
-    color: "#263B30",
-    fontWeight: "600",
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.primary,
+    fontWeight: theme.typography.fontWeight.semibold,
   },
   customerId: {
-    fontSize: 13,
-    color: "#263B30",
-    fontWeight: "600",
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.primary,
+    fontWeight: theme.typography.fontWeight.semibold,
   },
   message: {
-    fontSize: 14,
-    color: "#526057",
-    lineHeight: 21,
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.secondary,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.base,
   },
   assignedLabel: {
-    fontSize: 12,
-    color: "#888",
-    marginTop: 12,
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.tertiary,
+    marginTop: theme.space.md,
     fontStyle: "italic",
   },
-  stateCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    padding: 32,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "#EAECE8",
+  list: {
+    gap: theme.space.lg,
+    marginTop: theme.space.xl,
   },
-  stateText: { color: "#777", fontSize: 14, marginTop: 12, textAlign: "center" },
-  errorCard: { borderWidth: 1, borderColor: "#EF9A9A", marginBottom: 16 },
-  errorText: { color: "#C62828", fontSize: 14, lineHeight: 21 },
-  emptyCard: { alignItems: "center", padding: 32, marginBottom: 16 },
-  emptyIcon: { fontSize: 48, marginBottom: 12 },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#173F35",
-    marginBottom: 8,
-  },
-  emptyText: { fontSize: 14, color: "#777", lineHeight: 21, textAlign: "center" },
   footer: {
     textAlign: "center",
-    color: "#929890",
-    fontSize: 12,
-    marginTop: 32,
+    color: theme.colors.text.quaternary,
+    fontSize: theme.typography.fontSize.xs,
+    marginTop: theme.space["2xl"],
   },
 });

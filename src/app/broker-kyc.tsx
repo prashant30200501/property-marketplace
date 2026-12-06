@@ -2,24 +2,30 @@ import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Image,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View
+  ActivityIndicator,
+  Alert,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View
 } from "react-native";
 
 import KycCamera from "../components/KycCamera";
 import {
-    getBrokerVerificationStatus,
-    submitBrokerVerification,
-    uploadKycDocument,
-    type KycDocumentType,
+  getBrokerVerificationStatus,
+  submitBrokerVerification,
+  uploadKycDocument,
+  type KycDocumentType,
 } from "../services/api";
+import { theme } from "../constants/theme";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Icon } from "../components/ui/Icon";
+import { Input } from "../components/ui/Input";
+import { Badge } from "../components/ui/Badge";
+import { ErrorState } from "../components/ui";
 
 export default function BrokerKycScreen() {
   const router = useRouter();
@@ -49,41 +55,39 @@ export default function BrokerKycScreen() {
   const [uploadingDocument, setUploadingDocument] =
   useState<KycDocumentType | null>(null);
 
- 
-const [uploadedDocuments, setUploadedDocuments] = useState<KycDocumentType[]>([]);
+  const [uploadedDocuments, setUploadedDocuments] = useState<KycDocumentType[]>([]);
 
-useEffect(() => {
-  const loadVerificationStatus = async () => {
-    try {
-      const saved = await getBrokerVerificationStatus();
+  useEffect(() => {
+    const loadVerificationStatus = async () => {
+      try {
+        const saved = await getBrokerVerificationStatus();
 
-      setVerificationStatus(saved.status);
-      setPanNumber(saved.pan_number ?? "");
-      setBusinessName(saved.business_name ?? "");
-      setReraNumber(saved.rera_registration_number ?? "");
-      setFirmName(saved.firm_name ?? "");
-      setLatitude(
-        saved.latitude == null ? "" : String(saved.latitude)
-      );
-      setLongitude(
-        saved.longitude == null ? "" : String(saved.longitude)
-      );
+        setVerificationStatus(saved.status);
+        setPanNumber(saved.pan_number ?? "");
+        setBusinessName(saved.business_name ?? "");
+        setReraNumber(saved.rera_registration_number ?? "");
+        setFirmName(saved.firm_name ?? "");
+        setLatitude(
+          saved.latitude == null ? "" : String(saved.latitude)
+        );
+        setLongitude(
+          saved.longitude == null ? "" : String(saved.longitude)
+        );
 
-      
-setUploadedDocuments(
-  Array.isArray(saved.uploaded_documents)
-    ? saved.uploaded_documents
-    : []
-);
 
-    } catch (err) {
-      console.error("Unable to load KYC status:", err);
-    }
-  };
+    setUploadedDocuments(
+      Array.isArray(saved.uploaded_documents)
+        ? saved.uploaded_documents
+        : []
+    );
 
-  loadVerificationStatus();
-}, []);
+      } catch (err) {
+        console.error("Unable to load KYC status:", err);
+      }
+    };
 
+    loadVerificationStatus();
+  }, []);
 
   const handleDocumentCapture = async (
   documentType: KycDocumentType,
@@ -110,8 +114,6 @@ setUploadedDocuments(
     setUploadingDocument(null);
   }
 };
-
-  
 
   const getLocation = async () => {
     try {
@@ -173,7 +175,7 @@ setUploadedDocuments(
 
   if (missingDocument.length > 0) {
     setError("Please upload all required identity documents and your selfie.");
-  return false;
+    return null;
   }
 
     return null;
@@ -221,17 +223,10 @@ setUploadedDocuments(
     }
    };
 
-     
-
   const isLocked =
     verificationStatus === "under_review" ||
     verificationStatus === "verified" ||
     verificationStatus === "suspended";
-     
-
- 
-
- 
 
   if (activeCamera) {
     return (
@@ -256,14 +251,6 @@ setUploadedDocuments(
   }
 
   return (
-
-    
-
-    
-
-    
-
-    
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
@@ -275,7 +262,7 @@ setUploadedDocuments(
           onPress={() => router.back()}
           style={styles.backButton}
         >
-          <Text style={styles.backText}>‹</Text>
+          <Icon name="arrow-back-outline" size="lg" color={theme.colors.primary[600]} />
         </Pressable>
 
         <View>
@@ -286,27 +273,29 @@ setUploadedDocuments(
         </View>
       </View>
 
-      <View style={styles.introCard}>
-        <Text style={styles.introIcon}>🔐</Text>
-
-        <View style={styles.introContent}>
-          <Text style={styles.introTitle}>
-            Business verification
-          </Text>
-
-          <Text style={styles.introText}>
-            Provide your business information and current location.
-            Your submission will be manually reviewed by Nestora.
-          </Text>
+      <Card variant="outlined" style={styles.introCard}>
+        <View style={styles.introRow}>
+          <View style={styles.introIconCircle}>
+            <Icon name="lock-closed-outline" size="xl" color={theme.colors.primary[600]} />
+          </View>
+          <View style={styles.introContent}>
+            <Text style={styles.introTitle}>
+              Business verification
+            </Text>
+            <Text style={styles.introText}>
+              Provide your business information and current location.
+              Your submission will be manually reviewed by Nestora.
+            </Text>
+          </View>
         </View>
-      </View>
+      </Card>
 
       <Text style={styles.sectionTitle}>Identity & business</Text>
 
-      <View style={styles.card}>
-        <Text style={styles.label}>PAN number *</Text>
-
-        <TextInput
+      <Card style={styles.formCard}>
+        <Input
+          label="PAN number"
+          required
           value={panNumber}
           onChangeText={(value) =>
             setPanNumber(value.toUpperCase().replace(/\s/g, ""))
@@ -314,50 +303,42 @@ setUploadedDocuments(
           placeholder="ABCDE1234F"
           autoCapitalize="characters"
           maxLength={10}
-          editable={!isLocked}
-          style={styles.input}
+          disabled={isLocked}
+          error={error && error.includes("PAN") ? error : undefined}
+          helperText="Enter the PAN associated with your brokerage business."
         />
 
-        <Text style={styles.helper}>
-          Enter the PAN associated with your brokerage business.
-        </Text>
-
-        <Text style={styles.label}>Business name *</Text>
-
-        <TextInput
+        <Input
+          label="Business name"
+          required
           value={businessName}
           onChangeText={setBusinessName}
           placeholder="Nestora Realty"
-          editable={!isLocked}
-          style={styles.input}
+          disabled={isLocked}
         />
 
-        <Text style={styles.label}>Firm name</Text>
-
-        <TextInput
+        <Input
+          label="Firm name"
           value={firmName}
           onChangeText={setFirmName}
           placeholder="Nestora Realty Pvt Ltd"
-          editable={!isLocked}
-          style={styles.input}
+          disabled={isLocked}
         />
 
-        <Text style={styles.label}>RERA registration number</Text>
-
-        <TextInput
+        <Input
+          label="RERA registration number"
           value={reraNumber}
           onChangeText={setReraNumber}
-          editable={!isLocked}
+          disabled={isLocked}
           placeholder="Optional"
-          style={styles.input}
         />
-      </View>
+      </Card>
 
       <Text style={styles.sectionTitle}>Location verification</Text>
 
-      <View style={styles.card}>
+      <Card style={styles.locationCard}>
         <Text style={styles.locationTitle}>
-          📍 Current business location
+          Current business location
         </Text>
 
         <Text style={styles.locationDescription}>
@@ -367,48 +348,49 @@ setUploadedDocuments(
 
         {latitude && longitude ? (
           <View style={styles.locationSuccess}>
-            <Text style={styles.locationSuccessTitle}>
-              ✓ Location captured
-            </Text>
-
+            <View style={styles.locationSuccessRow}>
+              <Icon name="checkmark-circle-outline" size="sm" color={theme.colors.success.main} />
+              <Text style={styles.locationSuccessTitle}>
+                Location captured
+              </Text>
+            </View>
             <Text style={styles.coordinates}>
               {latitude}, {longitude}
             </Text>
           </View>
         ) : (
-          <Pressable
-            style={styles.locationButton}
-            onPress={getLocation}
+          <Button
+            title="Capture current location"
+            variant="primary"
+            size="lg"
+            loading={gettingLocation}
             disabled={gettingLocation || isLocked}
-          >
-            {gettingLocation ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.locationButtonText}>
-                Capture current location
-              </Text>
-            )}
-          </Pressable>
+            onPress={getLocation}
+            fullWidth
+          />
         )}
-      </View>
+      </Card>
 
-      <View style={styles.notice}>
-        <Text style={styles.noticeIcon}>ℹ️</Text>
-
-        <Text style={styles.noticeText}>
-          Your KYC information and documents will be reviewed by the
-Nestora verification team. Your selfie will be used as
-supporting evidence during manual verification.
-        </Text>
-      </View>
+      <Card variant="filled" style={styles.noticeCard}>
+        <View style={styles.noticeRow}>
+          <View style={styles.noticeIconCircle}>
+            <Icon name="information-circle-outline" size="md" color={theme.colors.info.main} />
+          </View>
+          <Text style={styles.noticeText}>
+            Your KYC information and documents will be reviewed by the
+            Nestora verification team. Your selfie will be used as
+            supporting evidence during manual verification.
+          </Text>
+        </View>
+      </Card>
 
       {error ? (
-        <View style={styles.errorCard}>
-          <Text style={styles.errorTitle}>Unable to continue</Text>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
+        <ErrorState
+          title="Unable to continue"
+          message={error}
+          style={{ marginBottom: theme.space.lg }}
+        />
       ) : null}
-
 
       <Text style={styles.footerText}>
         By submitting, you confirm that the information provided is
@@ -416,135 +398,128 @@ supporting evidence during manual verification.
       </Text>
 
       <Text style={styles.sectionTitle}>
-  Identity documents
-</Text>
-
-<DocumentCard
-  title="PAN card"
-  description="Capture the PAN card directly using your camera."
-  documentType="pan"
-  uri={documents.pan}
-  uploading={uploadingDocument === "pan"}
-  alreadyUploaded={uploadedDocuments.includes("pan") ?? false}
-  onPress={() => !isLocked && setActiveCamera("pan")}
-/>
-
-<DocumentCard
-  title="Aadhaar — front"
-  description="Capture the front side of your Aadhaar."
-  documentType="aadhaar_front"
-  uri={documents.aadhaar_front}
-  uploading={uploadingDocument === "aadhaar_front"}
-  alreadyUploaded={uploadedDocuments.includes("aadhaar_front") ?? false}
-  onPress={() => !isLocked && setActiveCamera("aadhaar_front")}
-/>
-
-<DocumentCard
-  title="Aadhaar — back"
-  description="Capture the back side of your Aadhaar."
-  documentType="aadhaar_back"
-  uri={documents.aadhaar_back}
-  uploading={uploadingDocument === "aadhaar_back"}
-  alreadyUploaded={uploadedDocuments.includes("aadhaar_back") ?? false}
-  onPress={() => !isLocked && setActiveCamera("aadhaar_back")}
-/>
-
-<Text style={styles.sectionTitle}>
-  Face verification
-</Text>
-
-<DocumentCard
-  title="Verification selfie"
-  description="Take a selfie directly using the front camera."
-  documentType="selfie"
-  uri={documents.selfie}
-  uploading={uploadingDocument === "selfie"}
-  alreadyUploaded={uploadedDocuments.includes("selfie") ?? false}
-  onPress={() => !isLocked && setActiveCamera("selfie")}
-/>
-
-{verificationStatus !== "under_review" &&
- verificationStatus !== "verified" &&
- verificationStatus !== "suspended" ? (
-  <Pressable
-    style={[
-      styles.submitButton,
-      submitting && styles.submitButtonDisabled,
-    ]}
-    onPress={handleSubmit}
-    disabled={submitting}
-  >
-    {submitting ? (
-      <ActivityIndicator color="#FFFFFF" />
-    ) : (
-      <Text style={styles.submitButtonText}>
-        Submit for verification
+        Identity documents
       </Text>
-    )}
-  </Pressable>
-) : null}
+
+      <DocumentCard
+        title="PAN card"
+        description="Capture the PAN card directly using your camera."
+        documentType="pan"
+        uri={documents.pan}
+        uploading={uploadingDocument === "pan"}
+        alreadyUploaded={uploadedDocuments.includes("pan") ?? false}
+        onPress={() => !isLocked && setActiveCamera("pan")}
+      />
+
+      <DocumentCard
+        title="Aadhaar — front"
+        description="Capture the front side of your Aadhaar."
+        documentType="aadhaar_front"
+        uri={documents.aadhaar_front}
+        uploading={uploadingDocument === "aadhaar_front"}
+        alreadyUploaded={uploadedDocuments.includes("aadhaar_front") ?? false}
+        onPress={() => !isLocked && setActiveCamera("aadhaar_front")}
+      />
+
+      <DocumentCard
+        title="Aadhaar — back"
+        description="Capture the back side of your Aadhaar."
+        documentType="aadhaar_back"
+        uri={documents.aadhaar_back}
+        uploading={uploadingDocument === "aadhaar_back"}
+        alreadyUploaded={uploadedDocuments.includes("aadhaar_back") ?? false}
+        onPress={() => !isLocked && setActiveCamera("aadhaar_back")}
+      />
+
+      <Text style={styles.sectionTitle}>
+        Face verification
+      </Text>
+
+      <DocumentCard
+        title="Verification selfie"
+        description="Take a selfie directly using the front camera."
+        documentType="selfie"
+        uri={documents.selfie}
+        uploading={uploadingDocument === "selfie"}
+        alreadyUploaded={uploadedDocuments.includes("selfie") ?? false}
+        onPress={() => !isLocked && setActiveCamera("selfie")}
+      />
+
+      {verificationStatus !== "under_review" &&
+      verificationStatus !== "verified" &&
+      verificationStatus !== "suspended" ? (
+        <Button
+          title="Submit for verification"
+          variant="primary"
+          size="lg"
+          loading={submitting}
+          disabled={submitting}
+          onPress={handleSubmit}
+          fullWidth
+          style={styles.submitButton}
+        />
+      ) : null}
     </ScrollView>
   );
 
-  
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F6F8F7",
+    backgroundColor: theme.colors.background.primary,
   },
 
   content: {
-    padding: 20,
-    paddingBottom: 40,
+    padding: theme.space.xl,
+    paddingBottom: theme.space["3xl"],
   },
 
   header: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 24,
+    marginBottom: theme.space["2xl"],
   },
 
   backButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "#FFFFFF",
+    width: 44,
+    height: 44,
+    borderRadius: theme.borderRadius.full,
+    backgroundColor: theme.colors.background.tertiary,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 14,
-  },
-
-  backText: {
-    fontSize: 34,
-    color: "#173F35",
-    lineHeight: 38,
+    marginRight: theme.space.md,
   },
 
   headerTitle: {
-    fontSize: 26,
-    fontWeight: "700",
-    color: "#173F35",
+    fontSize: theme.typography.fontSize["3xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
+    color: theme.colors.primary[800],
   },
 
   headerSubtitle: {
-    marginTop: 3,
-    color: "#71807B",
-    fontSize: 14,
+    marginTop: theme.space.xs,
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.base,
   },
 
   introCard: {
-    flexDirection: "row",
-    backgroundColor: "#EAF2EF",
-    borderRadius: 18,
-    padding: 18,
-    marginBottom: 26,
+    marginBottom: theme.space["2xl"],
   },
 
-  introIcon: {
-    fontSize: 28,
-    marginRight: 14,
+  introRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+  },
+
+  introIconCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: theme.borderRadius.xl,
+    backgroundColor: theme.colors.primary[100],
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: theme.space.md,
   },
 
   introContent: {
@@ -552,236 +527,109 @@ const styles = StyleSheet.create({
   },
 
   introTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: "#173F35",
-    marginBottom: 5,
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.primary[800],
+    marginBottom: theme.space.xs,
   },
 
   introText: {
-    color: "#52635D",
-    lineHeight: 20,
-    fontSize: 14,
+    color: theme.colors.text.secondary,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.base,
+    fontSize: theme.typography.fontSize.base,
   },
 
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#173F35",
-    marginBottom: 12,
+    fontSize: theme.typography.fontSize.xl,
+    fontWeight: theme.typography.fontWeight.extrabold,
+    color: theme.colors.text.primary,
+    marginBottom: theme.space.md,
   },
 
-  card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    padding: 18,
-    marginBottom: 24,
+  formCard: {
+    marginBottom: theme.space["2xl"],
   },
 
-  label: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#344640",
-    marginBottom: 8,
-    marginTop: 12,
-  },
-
-  input: {
-    height: 50,
-    borderWidth: 1,
-    borderColor: "#D8E0DD",
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    fontSize: 16,
-    color: "#173F35",
-    backgroundColor: "#FBFCFC",
-  },
-
-  helper: {
-    color: "#7A8783",
-    fontSize: 12,
-    marginTop: 7,
+  locationCard: {
+    marginBottom: theme.space["2xl"],
   },
 
   locationTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#173F35",
-    marginBottom: 7,
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.primary[800],
+    marginBottom: theme.space.xs,
   },
 
   locationDescription: {
-    color: "#6B7974",
-    lineHeight: 20,
-    fontSize: 14,
-    marginBottom: 16,
-  },
-
-  locationButton: {
-    backgroundColor: "#173F35",
-    height: 50,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  locationButtonText: {
-    color: "#FFFFFF",
-    fontWeight: "700",
-    fontSize: 15,
+    color: theme.colors.text.tertiary,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.base,
+    fontSize: theme.typography.fontSize.base,
+    marginBottom: theme.space.lg,
   },
 
   locationSuccess: {
-    backgroundColor: "#EDF7F1",
-    borderRadius: 12,
-    padding: 14,
+    backgroundColor: theme.colors.success.light,
+    borderRadius: theme.borderRadius.lg,
+    padding: theme.space.md,
+  },
+
+  locationSuccessRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: theme.space.xs,
   },
 
   locationSuccessTitle: {
-    color: "#28704B",
-    fontWeight: "700",
-    marginBottom: 5,
+    color: theme.colors.success.main,
+    fontWeight: theme.typography.fontWeight.bold,
+    marginLeft: theme.space.xs,
   },
 
   coordinates: {
-    color: "#52635D",
-    fontSize: 13,
+    color: theme.colors.text.secondary,
+    fontSize: theme.typography.fontSize.sm,
   },
 
-  notice: {
+  noticeCard: {
+    marginBottom: theme.space.lg,
+  },
+
+  noticeRow: {
     flexDirection: "row",
-    backgroundColor: "#FFF8E8",
-    borderRadius: 14,
-    padding: 15,
-    marginBottom: 18,
+    alignItems: "flex-start",
   },
 
-  noticeIcon: {
-    marginRight: 10,
+  noticeIconCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: theme.borderRadius.full,
+    backgroundColor: theme.colors.info.light,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: theme.space.md,
+    flexShrink: 0,
   },
 
   noticeText: {
     flex: 1,
-    color: "#6E6045",
-    fontSize: 13,
-    lineHeight: 19,
-  },
-
-  errorCard: {
-    backgroundColor: "#FDECEC",
-    borderRadius: 14,
-    padding: 15,
-    marginBottom: 18,
-  },
-
-  errorTitle: {
-    color: "#9D3030",
-    fontWeight: "700",
-    marginBottom: 5,
-  },
-
-  errorText: {
-    color: "#9D3030",
-    lineHeight: 19,
-  },
-
-  submitButton: {
-    height: 54,
-    borderRadius: 14,
-    backgroundColor: "#173F35",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  submitButtonDisabled: {
-    opacity: 0.7,
-  },
-
-  submitButtonText: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "700",
+    color: theme.colors.text.secondary,
+    fontSize: theme.typography.fontSize.sm,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.sm,
   },
 
   footerText: {
     textAlign: "center",
-    color: "#89948F",
-    fontSize: 12,
-    lineHeight: 18,
-    marginTop: 14,
+    color: theme.colors.text.quaternary,
+    fontSize: theme.typography.fontSize.xs,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.xs,
+    marginTop: theme.space.md,
+    marginBottom: theme.space.lg,
   },
 
-  documentCard: {
-  backgroundColor: "#FFFFFF",
-  borderRadius: 18,
-  padding: 16,
-  marginBottom: 14,
-  flexDirection: "row",
-},
-
-documentInfo: {
-  flex: 1,
-},
-
-documentTitle: {
-  fontSize: 16,
-  fontWeight: "700",
-  color: "#173F35",
-  marginBottom: 6,
-},
-
-documentDescription: {
-  fontSize: 13,
-  lineHeight: 18,
-  color: "#71807B",
-  marginBottom: 12,
-},
-
-documentButton: {
-  alignSelf: "flex-start",
-  backgroundColor: "#EAF2EF",
-  paddingHorizontal: 14,
-  paddingVertical: 9,
-  borderRadius: 10,
-},
-
-documentButtonText: {
-  color: "#173F35",
-  fontWeight: "700",
-  fontSize: 13,
-},
-
-thumbnail: {
-  width: 76,
-  height: 76,
-  borderRadius: 12,
-  marginLeft: 12,
-},
-
-emptyThumbnail: {
-  width: 76,
-  height: 76,
-  borderRadius: 12,
-  backgroundColor: "#F2F5F3",
-  alignItems: "center",
-  justifyContent: "center",
-  marginLeft: 12,
-},
-
-emptyThumbnailText: {
-  fontSize: 25,
-},
-
-uploadingRow: {
-  flexDirection: "row",
-  alignItems: "center",
-},
-
-uploadingText: {
-  marginLeft: 8,
-  color: "#71807B",
-  fontSize: 12,
-},
+  submitButton: {
+    marginTop: theme.space.md,
+  },
 });
 
 function DocumentCard({
@@ -804,54 +652,131 @@ function DocumentCard({
   const isUploaded = Boolean(uri) || alreadyUploaded;
 
   return (
-    <View style={styles.documentCard}>
-      <View style={styles.documentInfo}>
-        <Text style={styles.documentTitle}>
-          {isUploaded ? "✓ " : ""}
-          {title}
-        </Text>
-
-        <Text style={styles.documentDescription}>
-          {description}
-        </Text>
-
-        {alreadyUploaded && !uri && !uploading ? (
-          <Text style={styles.uploadingText}>
-            Uploaded securely
-          </Text>
-        ) : null}
-
-        {uploading ? (
-          <View style={styles.uploadingRow}>
-            <ActivityIndicator size="small" color="#173F35" />
-            <Text style={styles.uploadingText}>
-              Securing document...
+    <Card variant="outlined" style={documentStyles.documentCard}>
+      <View style={documentStyles.documentRow}>
+        <View style={documentStyles.documentInfo}>
+          <View style={documentStyles.documentTitleRow}>
+            {isUploaded && (
+              <Icon name="checkmark-circle-outline" size="sm" color={theme.colors.success.main} style={documentStyles.uploadedIcon} />
+            )}
+            <Text style={documentStyles.documentTitle}>
+              {title}
             </Text>
           </View>
+
+          <Text style={documentStyles.documentDescription}>
+            {description}
+          </Text>
+
+          {alreadyUploaded && !uri && !uploading ? (
+            <Badge variant="status-available" size="sm" dot>
+              Uploaded securely
+            </Badge>
+          ) : null}
+
+          {uploading ? (
+            <View style={documentStyles.uploadingRow}>
+              <ActivityIndicator size="small" color={theme.colors.primary[600]} />
+              <Text style={documentStyles.uploadingText}>
+                Securing document...
+              </Text>
+            </View>
+          ) : (
+            <Button
+              title={uri ? "Retake" : alreadyUploaded ? "Replace document" : "Capture with camera"}
+              variant="outline"
+              size="sm"
+              leftIcon={<Icon name="camera-outline" size="sm" />}
+              onPress={onPress}
+              style={documentStyles.documentButton}
+            />
+          )}
+        </View>
+
+        {uri ? (
+          <Image
+            source={{ uri }}
+            style={documentStyles.thumbnail}
+          />
         ) : (
-          <Pressable
-            style={styles.documentButton}
-            onPress={onPress}
-          >
-            <Text style={styles.documentButtonText}>
-              {uri ? "Retake" : alreadyUploaded ? "Replace document" : "Capture with camera"}
-            </Text>
-          </Pressable>
+          <View style={documentStyles.emptyThumbnail}>
+            <Icon
+              name={alreadyUploaded ? "checkmark-circle-outline" : "camera-outline"}
+              size="xl"
+              color={alreadyUploaded ? theme.colors.success.main : theme.colors.text.quaternary}
+            />
+          </View>
         )}
       </View>
-
-      {uri ? (
-        <Image
-          source={{ uri }}
-          style={styles.thumbnail}
-        />
-      ) : (
-        <View style={styles.emptyThumbnail}>
-          <Text style={styles.emptyThumbnailText}>
-            {alreadyUploaded ? "✓" : "📷"}
-          </Text>
-        </View>
-      )}
-    </View>
+    </Card>
   );
 }
+
+const documentStyles = StyleSheet.create({
+  documentCard: {
+    marginBottom: theme.space.md,
+  },
+
+  documentRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  documentInfo: {
+    flex: 1,
+    paddingRight: theme.space.md,
+  },
+
+  documentTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: theme.space.xs,
+  },
+
+  uploadedIcon: {
+    marginRight: theme.space.xs,
+  },
+
+  documentTitle: {
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.text.primary,
+  },
+
+  documentDescription: {
+    fontSize: theme.typography.fontSize.sm,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.sm,
+    color: theme.colors.text.tertiary,
+    marginBottom: theme.space.md,
+  },
+
+  uploadingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  uploadingText: {
+    marginLeft: theme.space.sm,
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.xs,
+  },
+
+  documentButton: {
+    alignSelf: "flex-start",
+  },
+
+  thumbnail: {
+    width: 76,
+    height: 76,
+    borderRadius: theme.borderRadius.lg,
+  },
+
+  emptyThumbnail: {
+    width: 76,
+    height: 76,
+    borderRadius: theme.borderRadius.lg,
+    backgroundColor: theme.colors.neutral[100],
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

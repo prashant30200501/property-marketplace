@@ -17,6 +17,7 @@ import {
 import { createProperty, uploadPropertyPhotos } from "../services/api";
 import { theme } from "../constants/theme";
 import { Button } from "../components/ui/Button";
+import { Icon } from "../components/ui/Icon";
 import { Input } from "../components/ui/Input";
 import { Card } from "../components/ui/Card";
 
@@ -162,15 +163,15 @@ export default function AddPropertyScreen() {
               size="lg"
               fullWidth
               onPress={pickPhotos}
-              leftIcon={<Text style={styles.buttonIcon}>📁</Text>}
+              leftIcon={<Icon name="folder-outline" size="sm" color={theme.colors.accent[600]} />}
             />
             <Button
-              title="📷 Take Property Photo"
+              title="Take Property Photo"
               variant="ghost"
               size="lg"
               fullWidth
               onPress={takePhoto}
-              leftIcon={<Text style={styles.buttonIcon}>📷</Text>}
+              leftIcon={<Icon name="camera-outline" size="sm" color={theme.colors.accent[600]} />}
             />
           </View>
 

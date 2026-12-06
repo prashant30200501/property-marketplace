@@ -2,7 +2,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Modal,
   Pressable,
@@ -16,6 +15,15 @@ import { theme } from "../constants/theme";
 import { PropertyCard, type PropertyData } from "../components/ui/PropertyCard";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
+import {
+  Badge,
+  EmptyState,
+  ErrorState,
+  Icon,
+  PropertyCardSkeleton,
+  SearchBar,
+  SegmentedControl,
+} from "../components/ui";
 
 const PIN_KEY = "nestora_customer_pincode";
 const SAVED_KEY = "nestora_saved_properties";
@@ -60,7 +68,7 @@ export default function CustomerHomeScreen() {
         AsyncStorage.getItem(SAVED_KEY),
       ]);
 
-      const listings = Array.isArray(data) ? data as Property[] : [];
+      const listings = Array.isArray(data) ? (data as Property[]) : [];
       const listingsWithPhotos = await Promise.all(
         listings.map(async (property) => {
           try {
@@ -97,8 +105,7 @@ export default function CustomerHomeScreen() {
           .includes(query);
 
       const matchesPin =
-        !pincode.trim() ||
-        String(property.pincode ?? "") === pincode.trim();
+        !pincode.trim() || String(property.pincode ?? "") === pincode.trim();
 
       const matchesSaved = !showSavedOnly || savedIds.includes(String(property.id));
 
@@ -117,6 +124,12 @@ export default function CustomerHomeScreen() {
     await AsyncStorage.setItem(PIN_KEY, value);
     setPincode(value);
     setLocationModal(false);
+  }
+
+  async function clearPincode() {
+    await AsyncStorage.removeItem(PIN_KEY);
+    setPincode("");
+    setDraftPincode("");
   }
 
   async function toggleSaved(propertyId: string | number) {
@@ -146,10 +159,9 @@ export default function CustomerHomeScreen() {
       price: formatPrice(property.price),
       type: property.property_type || "Property",
       propertyType: isCommercial ? "commercial" : "residential",
-      listingType: listingType,
-      status: "available" as const,
+      listingType,
+      status: "available",
       coverPhotoUrl: property.coverPhotoUrl,
-      emoji: isCommercial ? "🏬" : "🏡",
       saved: savedIds.includes(String(property.id)),
       onSaveToggle: toggleSaved,
       onPress: () =>
@@ -182,82 +194,62 @@ export default function CustomerHomeScreen() {
             style={styles.avatar}
             onPress={() => router.push("/customer/account")}
             accessibilityLabel="Open account"
+            hitSlop={8}
           >
-            <Text style={styles.avatarText}>♙</Text>
+            <Icon name="person-circle-outline" size="xl" color={theme.colors.primary[800]} />
           </Pressable>
         </View>
 
-        {/* Location Selector */}
+        {/* Search */}
+        <SearchBar
+          value={search}
+          onChangeText={setSearch}
+          onClear={() => setSearch("")}
+          placeholder="Search locality, property, or type"
+          size="lg"
+          style={styles.search}
+        />
+
+        {/* Buy/Rent segment */}
+        <SegmentedControl
+          options={[
+            { value: "Buy", label: "Buy" },
+            { value: "Rent", label: "Rent" },
+          ]}
+          value={listingType}
+          onChange={(value) => {
+            setListingType(value as "Buy" | "Rent");
+            setShowSavedOnly(false);
+          }}
+          style={styles.segment}
+        />
+
+        {/* Location filter row */}
         <Pressable
-          style={styles.locationCard}
+          style={({ pressed }) => [styles.locationCard, pressed && styles.pressed]}
           onPress={() => {
             setDraftPincode(pincode);
             setLocationModal(true);
           }}
+          hitSlop={8}
         >
           <View style={styles.locationIconWrapper}>
-            <Text style={styles.locationIcon}>⌖</Text>
+            <Icon name="pin-outline" size="md" color={theme.colors.primary[800]} />
           </View>
           <View style={styles.locationText}>
-            <Text style={styles.locationLabel}>YOUR LOCATION</Text>
+            <Text style={styles.locationLabel}>Your location</Text>
             <Text style={styles.locationValue}>
-              {pincode ? `PIN code ${pincode}` : "Choose your PIN code"}
+              {pincode ? `PIN code ${pincode}` : "Set your PIN code"}
             </Text>
           </View>
-          <Text style={styles.changeLocation}>Change</Text>
+          <Badge variant="outline" size="sm">
+            {pincode ? "Change" : "Set"}
+          </Badge>
         </Pressable>
 
-        {/* Main Heading */}
-        <Text style={styles.heading}>Find a home you&apos;ll love.</Text>
-        <Text style={styles.intro}>Explore properties in your preferred neighbourhood.</Text>
-
-        {/* Search Bar */}
-        <View style={styles.searchWrapper}>
-          <Input
-            placeholder="Locality, property, or PIN code"
-            value={search}
-            onChangeText={setSearch}
-            leftIcon={<Text style={styles.searchIcon}>⌕</Text>}
-            rightIcon={search.length > 0 ? (
-              <Pressable onPress={() => setSearch("")} hitSlop={10}>
-                <Text style={styles.clearIcon}>×</Text>
-              </Pressable>
-            ) : null}
-            size="md"
-          />
-        </View>
-
-        {/* Buy/Rent Segment */}
-        <View style={styles.segmentContainer}>
-          <View style={styles.segment}>
-            {(["Buy", "Rent"] as const).map((item) => (
-              <Pressable
-                key={item}
-                onPress={() => {
-                  setListingType(item);
-                  setShowSavedOnly(false);
-                }}
-                style={[
-                  styles.segmentButton,
-                  listingType === item && styles.segmentSelected,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.segmentText,
-                    listingType === item && styles.segmentTextSelected,
-                  ]}
-                >
-                  {item === "Buy" ? "Buy a property" : "Rent a property"}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-
-        {/* Section Header with View All & Saved Filter */}
+        {/* Section header with saved toggle */}
         <View style={styles.sectionHeader}>
-          <View>
+          <View style={{ flex: 1 }}>
             <Text style={styles.sectionTitle}>
               {showSavedOnly
                 ? "Saved properties"
@@ -273,83 +265,73 @@ export default function CustomerHomeScreen() {
                 : "Find your next favourite place"}
             </Text>
           </View>
-          <View style={styles.sectionActions}>
-            <Pressable
-              onPress={() => setShowSavedOnly(!showSavedOnly)}
+          <Pressable
+            onPress={() => setShowSavedOnly(!showSavedOnly)}
+            style={[styles.filterToggle, showSavedOnly && styles.filterToggleActive]}
+            hitSlop={8}
+          >
+            <Icon
+              name={showSavedOnly ? "heart" : "heart-outline"}
+              size="sm"
+              color={showSavedOnly ? theme.colors.primary[800] : theme.colors.text.secondary}
+            />
+            <Text
               style={[
-                styles.filterToggle,
-                showSavedOnly && styles.filterToggleActive,
+                styles.filterToggleText,
+                showSavedOnly && { color: theme.colors.primary[800] },
               ]}
             >
-              <Text style={styles.filterToggleText}>♡ Saved</Text>
-            </Pressable>
-            {!showSavedOnly && (
-              <Pressable onPress={() => router.push("/customer/explore")}>
-                <Text style={styles.viewAll}>View all →</Text>
-              </Pressable>
-            )}
-          </View>
+              Saved
+            </Text>
+          </Pressable>
         </View>
 
-        {/* Properties List */}
+        {/* Properties */}
         {loading ? (
-          <View style={styles.stateCard}>
-            <ActivityIndicator size="large" color={theme.colors.primary[800]} />
-            <Text style={styles.stateText}>Finding properties for you…</Text>
+          <View style={styles.list}>
+            {[0, 1, 2].map((key) => (
+              <PropertyCardSkeleton key={key} variant="vertical" />
+            ))}
           </View>
         ) : error ? (
-          <View style={styles.stateCard}>
-            <Text style={styles.stateTitle}>Couldn&apos;t load listings</Text>
-            <Text style={styles.stateText}>{error}</Text>
-            <Button title="Try again" variant="primary" onPress={loadHomeData} />
-          </View>
+          <ErrorState
+            title="Couldn't load listings"
+            message={error}
+            actionLabel="Try again"
+            onAction={loadHomeData}
+          />
         ) : cardProperties.length === 0 ? (
-          <View style={styles.stateCard}>
-            <Text style={styles.emptyIcon}>🏡</Text>
-            <Text style={styles.stateTitle}>
-              {showSavedOnly
-                ? "No saved properties yet"
-                : "No matching properties"}
-            </Text>
-            <Text style={styles.stateText}>
-              {showSavedOnly
-                ? "Tap the heart icon on any property to save it here."
+          <EmptyState
+            icon="home-outline"
+            title={showSavedOnly ? "No saved properties yet" : "No matching properties"}
+            message={
+              showSavedOnly
+                ? "Tap the heart on any property to save it here."
                 : pincode
                 ? "Try another PIN code or clear your location filter."
-                : "New listings will appear here when available."}
-            </Text>
-            {pincode && !showSavedOnly && (
-              <Button
-                title="Show all locations"
-                variant="outline"
-                onPress={() => {
-                  setPincode("");
-                  setDraftPincode("");
-                  void AsyncStorage.removeItem(PIN_KEY);
-                }}
-              />
-            )}
-          </View>
+                : "New listings will appear here when available."
+            }
+            actionLabel={pincode && !showSavedOnly ? "Show all locations" : undefined}
+            onAction={pincode && !showSavedOnly ? clearPincode : undefined}
+          />
         ) : (
-          <View style={styles.propertiesList}>
+          <View style={styles.list}>
             {cardProperties.map((property) => (
               <PropertyCard
                 key={property.id}
                 property={property}
                 variant="vertical"
-                size="medium"
-                showSaveButton={true}
+                showSaveButton
                 onSaveToggle={toggleSaved}
                 onPress={property.onPress}
               />
             ))}
+            <Text style={styles.footer}>A place for every next chapter.</Text>
           </View>
         )}
-
-        <Text style={styles.footer}>A place for every next chapter&apos;</Text>
       </ScrollView>
 
-      {/* Location Modal */}
+      {/* Location modal */}
       <Modal
         visible={locationModal}
         transparent
@@ -366,26 +348,21 @@ export default function CustomerHomeScreen() {
             <Input
               placeholder="e.g. 302001"
               value={draftPincode}
-              onChangeText={(value) =>
-                setDraftPincode(value.replace(/\D/g, "").slice(0, 6))
-              }
+              onChangeText={(value) => setDraftPincode(value.replace(/\D/g, "").slice(0, 6))}
               keyboardType="numeric"
               maxLength={6}
+              type="number"
               size="lg"
             />
-            <Button
-              title="Apply location"
-              variant="primary"
-              onPress={savePincode}
-              fullWidth
-              style={styles.modalButton}
-            />
-            <Button
-              title="Cancel"
-              variant="ghost"
-              onPress={() => setLocationModal(false)}
-              fullWidth
-            />
+            <View style={styles.modalActions}>
+              <Button title="Apply" variant="primary" onPress={savePincode} fullWidth />
+              <Button
+                title="Cancel"
+                variant="ghost"
+                onPress={() => setLocationModal(false)}
+                fullWidth
+              />
+            </View>
           </View>
         </View>
       </Modal>
@@ -398,18 +375,17 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   content: {
     padding: theme.space.xl,
-    paddingTop: theme.space.xl,
-    paddingBottom: theme.space['3xl'],
+    paddingBottom: theme.space["3xl"],
   },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: theme.space.xl,
+    marginBottom: theme.space.lg,
   },
   brand: {
     color: theme.colors.primary[800],
-    fontSize: theme.typography.fontSize['3xl'],
+    fontSize: theme.typography.fontSize["3xl"],
     fontWeight: theme.typography.fontWeight.extrabold,
     letterSpacing: 2,
   },
@@ -426,9 +402,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: {
-    color: theme.colors.primary[800],
-    fontSize: 24,
+  search: {
+    marginBottom: theme.space.lg,
+  },
+  segment: {
+    marginBottom: theme.space.lg,
+  },
+  pressed: {
+    opacity: 0.9,
   },
   locationCard: {
     flexDirection: "row",
@@ -438,8 +419,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.border.main,
     padding: theme.space.md,
-    marginBottom: theme.space['2xl'],
-    ...theme.shadows.sm,
+    marginBottom: theme.space.xl,
+    gap: theme.space.md,
+    ...theme.shadows.xs,
   },
   locationIconWrapper: {
     width: 40,
@@ -448,91 +430,30 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primary[50],
     alignItems: "center",
     justifyContent: "center",
-    marginRight: theme.space.md,
-  },
-  locationIcon: {
-    fontSize: 22,
-    color: theme.colors.primary[800],
   },
   locationText: { flex: 1 },
   locationLabel: {
     color: theme.colors.text.tertiary,
     fontSize: theme.typography.fontSize.xs,
-    fontWeight: theme.typography.fontWeight.extrabold,
-    letterSpacing: 1.2,
+    fontWeight: theme.typography.fontWeight.bold,
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
   },
   locationValue: {
-    color: theme.colors.primary[800],
+    color: theme.colors.text.primary,
     fontSize: theme.typography.fontSize.base,
     fontWeight: theme.typography.fontWeight.bold,
-    marginTop: theme.space.xs,
-  },
-  changeLocation: {
-    color: theme.colors.primary[800],
-    fontSize: theme.typography.fontSize.sm,
-    fontWeight: theme.typography.fontWeight.bold,
-  },
-  heading: {
-    color: theme.colors.primary[800],
-    fontSize: theme.typography.fontSize['4xl'],
-    fontWeight: theme.typography.fontWeight.extrabold,
-    lineHeight: 44,
-    letterSpacing: -0.8,
-  },
-  intro: {
-    color: theme.colors.text.tertiary,
-    fontSize: theme.typography.fontSize.base,
-    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.base,
-    marginTop: theme.space.md,
-    marginBottom: theme.space.xl,
-  },
-  searchWrapper: {
-    marginBottom: theme.space.lg,
-  },
-  searchIcon: {
-    fontSize: 24,
-    color: theme.colors.primary[800],
-  },
-  clearIcon: {
-    fontSize: 22,
-    color: theme.colors.text.tertiary,
-  },
-  segmentContainer: {
-    marginBottom: theme.space['2xl'],
-  },
-  segment: {
-    flexDirection: "row",
-    backgroundColor: theme.colors.neutral[200],
-    padding: 4,
-    borderRadius: theme.borderRadius.xl,
-  },
-  segmentButton: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: theme.space.md,
-    borderRadius: theme.borderRadius.lg,
-  },
-  segmentSelected: {
-    backgroundColor: theme.colors.primary[800],
-    ...theme.shadows.sm,
-  },
-  segmentText: {
-    color: theme.colors.text.secondary,
-    fontSize: theme.typography.fontSize.sm,
-    fontWeight: theme.typography.fontWeight.bold,
-  },
-  segmentTextSelected: {
-    color: theme.colors.text.inverse,
+    marginTop: 2,
   },
   sectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: theme.space.xl,
+    marginBottom: theme.space.lg,
   },
   sectionTitle: {
     color: theme.colors.text.primary,
-    fontSize: theme.typography.fontSize['2xl'],
+    fontSize: theme.typography.fontSize["2xl"],
     fontWeight: theme.typography.fontWeight.extrabold,
   },
   sectionSubtitle: {
@@ -540,14 +461,10 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.sm,
     marginTop: theme.space.xs,
   },
-  sectionActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.space.md,
-  },
   filterToggle: {
     flexDirection: "row",
     alignItems: "center",
+    gap: theme.space.xs,
     paddingHorizontal: theme.space.md,
     paddingVertical: theme.space.sm,
     borderRadius: theme.borderRadius.pill,
@@ -564,45 +481,14 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.sm,
     fontWeight: theme.typography.fontWeight.semibold,
   },
-  viewAll: {
-    color: theme.colors.primary[800],
-    fontSize: theme.typography.fontSize.sm,
-    fontWeight: theme.typography.fontWeight.extrabold,
-  },
-  stateCard: {
-    backgroundColor: theme.colors.background.secondary,
-    borderRadius: theme.borderRadius['3xl'],
-    padding: theme.space['2xl'],
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: theme.colors.border.main,
-    ...theme.shadows.sm,
-  },
-  stateTitle: {
-    color: theme.colors.primary[800],
-    fontSize: theme.typography.fontSize.lg,
-    fontWeight: theme.typography.fontWeight.extrabold,
-    textAlign: "center",
-    marginTop: theme.space.lg,
-  },
-  stateText: {
-    color: theme.colors.text.tertiary,
-    fontSize: theme.typography.fontSize.sm,
-    textAlign: "center",
-    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.sm,
-    marginTop: theme.space.md,
-  },
-  emptyIcon: {
-    fontSize: 48,
-  },
-  propertiesList: {
+  list: {
     gap: theme.space.lg,
   },
   footer: {
     textAlign: "center",
     color: theme.colors.text.quaternary,
     fontSize: theme.typography.fontSize.xs,
-    marginTop: theme.space['2xl'],
+    marginTop: theme.space.xl,
   },
   modalOverlay: {
     flex: 1,
@@ -611,10 +497,10 @@ const styles = StyleSheet.create({
   },
   modalCard: {
     backgroundColor: theme.colors.background.primary,
-    borderTopLeftRadius: theme.borderRadius['4xl'],
-    borderTopRightRadius: theme.borderRadius['4xl'],
+    borderTopLeftRadius: theme.borderRadius["4xl"],
+    borderTopRightRadius: theme.borderRadius["4xl"],
     padding: theme.space.xl,
-    paddingBottom: theme.space['3xl'],
+    paddingBottom: theme.space["3xl"],
   },
   modalHandle: {
     width: 42,
@@ -622,11 +508,11 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     backgroundColor: theme.colors.neutral[300],
     alignSelf: "center",
-    marginBottom: theme.space.xl,
+    marginBottom: theme.space.lg,
   },
   modalTitle: {
     color: theme.colors.primary[800],
-    fontSize: theme.typography.fontSize['2xl'],
+    fontSize: theme.typography.fontSize["2xl"],
     fontWeight: theme.typography.fontWeight.extrabold,
     textAlign: "center",
   },
@@ -634,11 +520,11 @@ const styles = StyleSheet.create({
     color: theme.colors.text.tertiary,
     fontSize: theme.typography.fontSize.sm,
     lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.sm,
-    marginTop: theme.space.md,
-    marginBottom: theme.space.xl,
+    marginTop: theme.space.sm,
+    marginBottom: theme.space.lg,
     textAlign: "center",
   },
-  modalButton: {
-    marginTop: theme.space.md,
+  modalActions: {
+    gap: theme.space.sm,
   },
 });

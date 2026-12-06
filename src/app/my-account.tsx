@@ -1,18 +1,26 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 import {
-    getCurrentUser,
-    removeToken,
+  getCurrentUser,
+  removeToken,
 } from "../services/api";
+import { theme } from "../constants/theme";
+import {
+  Badge,
+  Button,
+  Card,
+  ErrorState,
+  Icon,
+  Skeleton,
+} from "../components/ui";
 
 type Account = {
   id?: number | string;
@@ -99,8 +107,13 @@ export default function MyAccountScreen() {
           onPress={() => router.back()}
           style={styles.backButton}
           accessibilityLabel="Go back"
+          hitSlop={theme.space.sm}
         >
-          <Text style={styles.backText}>←</Text>
+          <Icon
+            name="arrow-back"
+            size="md"
+            color={theme.colors.primary[800]}
+          />
         </Pressable>
 
         <View style={styles.headerText}>
@@ -112,31 +125,62 @@ export default function MyAccountScreen() {
       </View>
 
       {loading ? (
-        <View style={styles.loading}>
-          <ActivityIndicator size="large" color="#173F35" />
-          <Text style={styles.loadingText}>
-            Loading your account...
-          </Text>
+        <View style={styles.skeletons}>
+          <Card variant="default" padding="lg" style={styles.skeletonProfileCard}>
+            <Skeleton
+              height={78}
+              width={78}
+              borderRadius={theme.borderRadius.full}
+              style={{ alignSelf: "center" }}
+            />
+            <Skeleton
+              height={22}
+              width="45%"
+              borderRadius={theme.borderRadius.sm}
+              style={{
+                alignSelf: "center",
+                marginTop: theme.space.lg,
+              }}
+            />
+            <Skeleton
+              height={14}
+              width="60%"
+              borderRadius={theme.borderRadius.sm}
+              style={{
+                alignSelf: "center",
+                marginTop: theme.space.sm,
+              }}
+            />
+          </Card>
+
+          <Card padding="md" style={styles.skeletonInfoCard}>
+            {[0, 1, 2, 3, 4].map((row) => (
+              <View key={row}>
+                <Skeleton
+                  height={12}
+                  width="35%"
+                  borderRadius={theme.borderRadius.xs}
+                />
+                <Skeleton
+                  height={20}
+                  width="55%"
+                  borderRadius={theme.borderRadius.xs}
+                  style={{ marginTop: theme.space.sm }}
+                />
+              </View>
+            ))}
+          </Card>
         </View>
       ) : error ? (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>
-            Unable to load profile
-          </Text>
-          <Text style={styles.muted}>{error}</Text>
-
-          <Pressable
-            style={styles.primaryButton}
-            onPress={loadAccount}
-          >
-            <Text style={styles.primaryButtonText}>
-              Try again
-            </Text>
-          </Pressable>
-        </View>
+        <ErrorState
+          title="Unable to load profile"
+          message={error}
+          actionLabel="Try again"
+          onAction={loadAccount}
+        />
       ) : (
         <>
-          <View style={styles.profileCard}>
+          <Card variant="default" padding="lg" style={styles.profileCard}>
             <View style={styles.avatar}>
               <Text style={styles.avatarText}>
                 {displayName.charAt(0).toUpperCase()}
@@ -148,18 +192,16 @@ export default function MyAccountScreen() {
               {account?.email || "Email not available"}
             </Text>
 
-            <View style={styles.roleBadge}>
-              <Text style={styles.roleText}>
-                {(account?.role || "customer").toUpperCase()}
-              </Text>
-            </View>
-          </View>
+            <Badge variant="accent" size="sm">
+              {(account?.role || "customer").toUpperCase()}
+            </Badge>
+          </Card>
 
           <Text style={styles.sectionTitle}>
             Account information
           </Text>
 
-          <View style={styles.card}>
+          <Card padding="md" style={styles.infoCard}>
             <InfoRow
               label="Full name"
               value={displayName}
@@ -188,12 +230,19 @@ export default function MyAccountScreen() {
                   : undefined
               }
             />
-          </View>
+          </Card>
 
           <View style={styles.notice}>
-            <Text style={styles.noticeTitle}>
-              🔒 Your account security
-            </Text>
+            <View style={styles.noticeHeader}>
+              <Icon
+                name="lock-closed-outline"
+                size="md"
+                color={theme.colors.accent[600]}
+              />
+              <Text style={styles.noticeTitle}>
+                Your account security
+              </Text>
+            </View>
             <Text style={styles.noticeText}>
               Your account details are retrieved securely
               from Nestora. Never share your password or
@@ -203,18 +252,16 @@ export default function MyAccountScreen() {
         </>
       )}
 
-      <Pressable
-        style={[
-          styles.signOutButton,
-          signingOut && styles.disabledButton,
-        ]}
+      <Button
+        title={signingOut ? "Signing out..." : "Sign out"}
+        variant="destructive"
+        size="lg"
+        fullWidth
+        loading={signingOut}
         disabled={signingOut}
         onPress={handleSignOut}
-      >
-        <Text style={styles.signOutText}>
-          {signingOut ? "Signing out..." : "Sign out"}
-        </Text>
-      </Pressable>
+        style={styles.signOut}
+      />
 
       <Text style={styles.footer}>
         NESTORA · FIND YOUR PERFECT HOME
@@ -245,192 +292,146 @@ function InfoRow({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8F8F5",
+    backgroundColor: theme.colors.background.primary,
   },
   content: {
-    padding: 20,
-    paddingTop: 30,
-    paddingBottom: 40,
+    padding: theme.space.xl,
+    paddingTop: theme.space["2xl"],
+    paddingBottom: theme.space["3xl"],
+    gap: theme.space.lg,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 28,
   },
   backButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    backgroundColor: "#E5EDE7",
+    width: 44,
+    height: 44,
+    borderRadius: theme.borderRadius.lg,
+    backgroundColor: theme.colors.background.secondary,
+    borderWidth: 1,
+    borderColor: theme.colors.border.main,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 12,
-  },
-  backText: {
-    fontSize: 25,
-    color: "#173F35",
+    marginRight: theme.space.md,
   },
   headerText: {
     flex: 1,
   },
   heading: {
-    fontSize: 25,
-    fontWeight: "800",
-    color: "#173F35",
+    fontSize: theme.typography.fontSize["3xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
+    color: theme.colors.primary[800],
+    letterSpacing: -0.5,
   },
   subtitle: {
-    fontSize: 13,
-    color: "#777",
-    marginTop: 5,
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.tertiary,
+    marginTop: theme.space.xs,
+  },
+  skeletons: {
+    gap: theme.space.lg,
+  },
+  skeletonProfileCard: {
+    borderColor: theme.colors.border.light,
+    alignItems: "center",
+    ...theme.shadows.xs,
+  },
+  skeletonInfoCard: {
+    borderColor: theme.colors.border.light,
+    gap: theme.space.lg,
+    ...theme.shadows.xs,
   },
   profileCard: {
-    backgroundColor: "#173F35",
-    borderRadius: 22,
-    padding: 26,
+    backgroundColor: theme.colors.primary[800],
+    borderWidth: 0,
     alignItems: "center",
-    marginBottom: 30,
+    gap: theme.space.sm,
+    ...theme.shadows.xs,
   },
   avatar: {
     width: 78,
     height: 78,
-    borderRadius: 39,
-    backgroundColor: "#D9E8D7",
+    borderRadius: theme.borderRadius.full,
+    backgroundColor: theme.colors.primary[50],
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 14,
   },
   avatarText: {
-    fontSize: 34,
-    fontWeight: "800",
-    color: "#173F35",
+    fontSize: theme.typography.fontSize["3xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
+    color: theme.colors.primary[800],
   },
   name: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: "#FFFFFF",
+    fontSize: theme.typography.fontSize["2xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
+    color: theme.colors.text.inverse,
     textAlign: "center",
   },
   email: {
-    fontSize: 14,
-    color: "#D5E2DA",
-    marginTop: 7,
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.primary[200],
     textAlign: "center",
   },
-  roleBadge: {
-    backgroundColor: "#D9E8D7",
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
-    marginTop: 16,
-  },
-  roleText: {
-    color: "#173F35",
-    fontSize: 11,
-    fontWeight: "800",
-    letterSpacing: 1,
-  },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: "#202A25",
-    marginBottom: 14,
+    fontSize: theme.typography.fontSize["2xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
+    color: theme.colors.text.primary,
   },
-  card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: "#EAECE8",
-    marginBottom: 22,
+  infoCard: {
+    borderColor: theme.colors.border.light,
+    gap: theme.space.md,
+    ...theme.shadows.xs,
   },
-
-    cardTitle: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: "#173F35",
-    marginBottom: 8,
-  },
-  
   infoRow: {
-    paddingVertical: 13,
-    borderBottomWidth: 1,
-    borderBottomColor: "#EEF0EC",
+    gap: theme.space.xs,
   },
   infoLabel: {
-    fontSize: 12,
-    color: "#777",
-    marginBottom: 6,
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.text.tertiary,
+    fontWeight: theme.typography.fontWeight.bold,
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
   },
   infoValue: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#263B30",
-  },
-  muted: {
-    color: "#777",
-    fontSize: 14,
-    lineHeight: 21,
-    marginTop: 8,
-  },
-  loading: {
-    paddingVertical: 70,
-    alignItems: "center",
-  },
-  loadingText: {
-    color: "#777",
-    marginTop: 14,
-    fontSize: 14,
-  },
-  primaryButton: {
-    backgroundColor: "#173F35",
-    padding: 14,
-    borderRadius: 12,
-    alignItems: "center",
-    marginTop: 18,
-  },
-  primaryButtonText: {
-    color: "#FFFFFF",
-    fontWeight: "700",
+    fontSize: theme.typography.fontSize.base,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.text.primary,
   },
   notice: {
-    backgroundColor: "#E5EDE7",
-    padding: 18,
-    borderRadius: 16,
-    marginBottom: 24,
+    backgroundColor: theme.colors.accent[50],
+    borderRadius: theme.borderRadius["2xl"],
+    borderWidth: 1,
+    borderColor: theme.colors.accent[100],
+    padding: theme.space.lg,
+    gap: theme.space.sm,
+  },
+  noticeHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.sm,
   },
   noticeTitle: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: "#173F35",
-    marginBottom: 8,
+    fontSize: theme.typography.fontSize.base,
+    fontWeight: theme.typography.fontWeight.extrabold,
+    color: theme.colors.text.primary,
   },
   noticeText: {
-    fontSize: 13,
-    color: "#52665A",
-    lineHeight: 20,
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.secondary,
+    lineHeight:
+      theme.typography.lineHeight.relaxed *
+      theme.typography.fontSize.sm,
   },
-  signOutButton: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#D9B6B6",
-    paddingVertical: 15,
-    borderRadius: 13,
-    alignItems: "center",
-  },
-  signOutText: {
-    color: "#A33232",
-    fontSize: 14,
-    fontWeight: "800",
-  },
-  disabledButton: {
-    opacity: 0.5,
+  signOut: {
+    marginTop: theme.space.sm,
   },
   footer: {
     textAlign: "center",
-    fontSize: 10,
-    color: "#8A918B",
-    fontWeight: "700",
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.text.quaternary,
+    fontWeight: theme.typography.fontWeight.bold,
     letterSpacing: 1.5,
-    marginTop: 24,
+    marginTop: theme.space.sm,
   },
 });

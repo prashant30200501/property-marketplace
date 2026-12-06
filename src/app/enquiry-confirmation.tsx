@@ -1,8 +1,6 @@
-
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import {
-    ActivityIndicator,
     Alert,
     Pressable,
     ScrollView,
@@ -10,6 +8,8 @@ import {
     Text,
     View,
 } from "react-native";
+import { theme } from "../constants/theme";
+import { Button, Icon } from "../components/ui";
 
 import { createEnquiry } from "../services/api";
 
@@ -71,12 +71,22 @@ export default function EnquiryConfirmation() {
       style={styles.container}
       contentContainerStyle={styles.content}
     >
-      <Pressable onPress={() => router.back()} disabled={submitting}>
-        <Text style={styles.backText}>← Back to property</Text>
+      <Pressable
+        onPress={() => router.back()}
+        disabled={submitting}
+        style={styles.backButton}
+        hitSlop={theme.space.sm}
+      >
+        <Icon name="arrow-back" size="md" color={theme.colors.primary[800]} />
+        <Text style={styles.backText}>Back to property</Text>
       </Pressable>
 
-      <View style={styles.iconContainer}>
-        <Text style={styles.icon}>🏡</Text>
+      <View style={[styles.iconContainer, confirmed && styles.confirmedIconContainer]}>
+        <Icon
+          name={confirmed ? "checkmark-circle" : "home-outline"}
+          size="xl"
+          color={confirmed ? theme.colors.success.main : theme.colors.primary[800]}
+        />
       </View>
 
       <Text style={styles.heading}>
@@ -92,43 +102,63 @@ export default function EnquiryConfirmation() {
       <View style={styles.card}>
         <Text style={styles.cardLabel}>PROPERTY DETAILS</Text>
         <Text style={styles.propertyTitle}>{title || "Selected Property"}</Text>
-        <Text style={styles.location}>📍 {location || "Location unavailable"}</Text>
+        <View style={styles.locationRow}>
+          <Icon name="pin-outline" size="sm" color={theme.colors.text.tertiary} />
+          <Text style={styles.location}>{location || "Location unavailable"}</Text>
+        </View>
         <Text style={styles.price}>{price || "Price unavailable"}</Text>
         <Text style={styles.reference}>Property ID: {propertyId || "N/A"}</Text>
       </View>
 
       <View style={styles.infoBox}>
         <Text style={styles.infoTitle}>What happens next?</Text>
-        <Text style={styles.infoText}>• Your enquiry will be saved in Nestora.</Text>
-        <Text style={styles.infoText}>• Our admin team will review your requirements.</Text>
-        <Text style={styles.infoText}>• A suitable broker will be assigned after review.</Text>
+        {([
+          "Your enquiry will be saved in Nestora.",
+          "Our admin team will review your requirements.",
+          "A suitable broker will be assigned after review.",
+        ] as const).map((line) => (
+          <View key={line} style={styles.infoRow}>
+            <Icon name="ellipse" size="xs" color={theme.colors.accent[600]} />
+            <Text style={styles.infoText}>{line}</Text>
+          </View>
+        ))}
       </View>
 
-      <Pressable
-        style={[
-          styles.confirmButton,
-          confirmed && styles.confirmedButton,
-          submitting && styles.disabledButton,
-        ]}
-        onPress={handleConfirm}
+      <Button
+        title={confirmed ? "Enquiry Submitted" : "Submit Enquiry"}
+        variant="primary"
+        size="lg"
+        fullWidth
+        loading={submitting}
         disabled={confirmed || submitting}
-      >
-        {submitting ? (
-          <ActivityIndicator color="#FFFFFF" />
-        ) : (
-          <Text style={styles.confirmButtonText}>
-            {confirmed ? "Enquiry Submitted ✓" : "Submit Enquiry"}
-          </Text>
-        )}
-      </Pressable>
+        onPress={handleConfirm}
+        rightIcon={
+          confirmed ? (
+            <Icon
+              name="checkmark-circle"
+              size="sm"
+              color={theme.colors.text.inverse}
+            />
+          ) : undefined
+        }
+        style={styles.confirmButton}
+      />
 
-      <Pressable
-        style={styles.homeButton}
-        onPress={() => router.replace("/customer-home")}
+      <Button
+        title="Back to Home"
+        variant="outline"
+        size="md"
+        fullWidth
         disabled={submitting}
-      >
-        <Text style={styles.homeButtonText}>Back to Home</Text>
-      </Pressable>
+        leftIcon={
+          <Icon
+            name="home-outline"
+            size="sm"
+            color={theme.colors.primary[800]}
+          />
+        }
+        onPress={() => router.replace("/customer-home")}
+      />
 
       <Text style={styles.disclaimer}>
         Your enquiry will not be assigned to a broker automatically.
@@ -138,30 +168,129 @@ export default function EnquiryConfirmation() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F7F8FA" },
-  content: { padding: 20, paddingTop: 24, paddingBottom: 40 },
-  backText: { color: "#555B68", fontSize: 15, fontWeight: "500", marginBottom: 28 },
-  iconContainer: {
-    width: 76, height: 76, borderRadius: 38, backgroundColor: "#FFF0E5",
-    alignItems: "center", justifyContent: "center", alignSelf: "center", marginBottom: 20,
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.background.primary,
   },
-  icon: { fontSize: 36 },
-  heading: { fontSize: 25, fontWeight: "700", color: "#171923", textAlign: "center", marginBottom: 10 },
-  subtitle: { fontSize: 15, color: "#737987", textAlign: "center", lineHeight: 22, marginBottom: 28 },
-  card: { backgroundColor: "#FFFFFF", borderRadius: 16, padding: 20, borderWidth: 1, borderColor: "#E9EAF0", marginBottom: 20 },
-  cardLabel: { fontSize: 11, fontWeight: "700", letterSpacing: 1.2, color: "#888D99", marginBottom: 14 },
-  propertyTitle: { fontSize: 19, fontWeight: "700", color: "#171923", marginBottom: 8 },
-  location: { fontSize: 14, color: "#737987", marginBottom: 14 },
-  price: { fontSize: 21, fontWeight: "700", color: "#E87524", marginBottom: 12 },
-  reference: { fontSize: 12, color: "#888D99" },
-  infoBox: { backgroundColor: "#FFF7F0", borderRadius: 14, padding: 18, marginBottom: 24 },
-  infoTitle: { fontSize: 16, fontWeight: "700", color: "#282B33", marginBottom: 12 },
-  infoText: { fontSize: 14, color: "#555B68", lineHeight: 22, marginBottom: 5 },
-  confirmButton: { backgroundColor: "#E87524", paddingVertical: 17, borderRadius: 12, alignItems: "center", marginBottom: 12 },
-  confirmedButton: { backgroundColor: "#27834A" },
-  disabledButton: { opacity: 0.7 },
-  confirmButtonText: { color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
-  homeButton: { paddingVertical: 16, borderRadius: 12, alignItems: "center", borderWidth: 1, borderColor: "#D9DCE3", backgroundColor: "#FFFFFF" },
-  homeButtonText: { color: "#333744", fontSize: 15, fontWeight: "600" },
-  disclaimer: { fontSize: 12, color: "#969BA6", textAlign: "center", marginTop: 18 },
+  content: {
+    padding: theme.space.xl,
+    paddingTop: theme.space["2xl"],
+    paddingBottom: theme.space["3xl"],
+  },
+  backButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.xs,
+    marginBottom: theme.space["2xl"],
+  },
+  backText: {
+    color: theme.colors.text.secondary,
+    fontSize: theme.typography.fontSize.base,
+    fontWeight: theme.typography.fontWeight.medium,
+  },
+  iconContainer: {
+    width: 76,
+    height: 76,
+    borderRadius: theme.borderRadius.full,
+    backgroundColor: theme.colors.primary[50],
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "center",
+    marginBottom: theme.space.xl,
+  },
+  confirmedIconContainer: {
+    backgroundColor: theme.colors.success.light,
+  },
+  heading: {
+    fontSize: theme.typography.fontSize["3xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
+    letterSpacing: -0.5,
+    color: theme.colors.primary[800],
+    textAlign: "center",
+    marginBottom: theme.space.sm,
+  },
+  subtitle: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.tertiary,
+    textAlign: "center",
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.base,
+    marginBottom: theme.space["2xl"],
+  },
+  card: {
+    backgroundColor: theme.colors.background.secondary,
+    borderRadius: theme.borderRadius["2xl"],
+    padding: theme.space.xl,
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
+    gap: theme.space.sm,
+    marginBottom: theme.space.xl,
+    ...theme.shadows.xs,
+  },
+  cardLabel: {
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.extrabold,
+    letterSpacing: 2,
+    color: theme.colors.accent[600],
+    marginBottom: theme.space.xs,
+  },
+  propertyTitle: {
+    fontSize: theme.typography.fontSize.xl,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.text.primary,
+  },
+  locationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.xs,
+  },
+  location: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.tertiary,
+    flex: 1,
+  },
+  price: {
+    fontSize: theme.typography.fontSize["2xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
+    letterSpacing: -0.5,
+    color: theme.colors.primary[800],
+    marginTop: 2,
+  },
+  reference: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.quaternary,
+  },
+  infoBox: {
+    backgroundColor: theme.colors.accent[50],
+    borderRadius: theme.borderRadius.xl,
+    borderWidth: 1,
+    borderColor: theme.colors.accent[100],
+    padding: theme.space.lg,
+    marginBottom: theme.space["2xl"],
+    gap: theme.space.sm,
+  },
+  infoTitle: {
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.text.primary,
+  },
+  infoRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: theme.space.sm,
+  },
+  infoText: {
+    flex: 1,
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.secondary,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.base,
+  },
+  confirmButton: {
+    marginBottom: theme.space.md,
+  },
+  disclaimer: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.quaternary,
+    textAlign: "center",
+    marginTop: theme.space.lg,
+  },
 });

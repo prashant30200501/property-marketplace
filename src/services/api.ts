@@ -572,6 +572,55 @@ export async function getBrokerEnquiries(): Promise<BrokerEnquiryResponse[]> {
   return response.json();
 }
 
+export type CustomerEnquiryResponse = {
+  id: string;
+  customer_id: string;
+  property_id: string;
+  assigned_broker_id: string | null;
+  status: string;
+  customer_message: string | null;
+  created_at: string | null;
+  closed_at: string | null;
+  customer_name: string | null;
+  customer_email: string | null;
+  customer_phone: string | null;
+  property_title: string | null;
+  property_type: string | null;
+  property_price: number | string | null;
+  property_address: string | null;
+  property_pincode: string | null;
+  property_status: string | null;
+  assigned_broker_name: string | null;
+  assigned_broker_business_name: string | null;
+};
+
+/**
+ * The signed-in customer's own enquiries, newest first. Read-only on the
+ * client side; status changes are driven by the broker workflow.
+ */
+export async function getMyEnquiries(): Promise<CustomerEnquiryResponse[]> {
+  const token = await getToken();
+
+  if (!token) {
+    throw new Error("Please sign in to view your enquiries.");
+  }
+
+  const response = await fetch(`${API_BASE_URL}/enquiries/my`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(
+      `Failed to load your enquiries: ${response.status} ${errorText}`
+    );
+  }
+
+  return response.json();
+}
+
 
 
 export async function getBrokerEnquiry(

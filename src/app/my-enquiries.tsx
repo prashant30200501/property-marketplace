@@ -1,103 +1,244 @@
-
-import { router } from "expo-router";
+import { router, useNavigation, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import {
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
+import {
+  getMyEnquiries,
+  isAwaitingBrokerResponse,
+  type CustomerEnquiryResponse,
+} from "../services/api";
+import { theme } from "../constants/theme";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  ErrorState,
+  Icon,
+  PropertyCardSkeleton,
+} from "../components/ui";
 
-const enquiries = [
-  {
-    id: "ENQ-001",
-    title: "Modern 3 BHK Apartment",
-    location: "Vaishali Nagar, Jaipur",
-    price: "₹85 Lakh",
-    status: "Pending",
-    date: "Just now",
-  },
-  {
-    id: "ENQ-002",
-    title: "Premium Residential Plot",
-    location: "Ajmer Road, Jaipur",
-    price: "₹45 Lakh",
-    status: "Broker Assigned",
-    date: "Yesterday",
-  },
-];
+type StatusKey =
+  | "new"
+  | "assigned"
+  | "accepted"
+  | "in_progress"
+  | "closed"
+  | "rejected";
+
+const statusLabels: Record<StatusKey, string> = {
+  new: "Awaiting broker",
+  assigned: "Broker assigned",
+  accepted: "Accepted",
+  in_progress: "In progress",
+  closed: "Closed",
+  rejected: "Rejected",
+};
+
+function statusBadgeVariant(status: string) {
+  switch (status) {
+    case "accepted":
+    case "in_progress":
+      return "status-available" as const;
+    case "closed":
+      return "status-sold" as const;
+    case "rejected":
+      return "status-inactive" as const;
+    default:
+      return "status-pending" as const;
+  }
+}
+
+function statusLabel(status: string): string {
+  return (statusLabels as Record<string, string>)[status] ?? "Awaiting broker";
+}
+
+function formatPrice(value: number | string | null | undefined): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  const num = Number(value);
+  if (!Number.isFinite(num) || num === 0) return null;
+  return `₹${num.toLocaleString("en-IN")}`;
+}
+
+function formatDate(value: string | null | undefined): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
 
 export default function MyEnquiries() {
+  const navigation = useNavigation();
+  const canGoBack = typeof navigation.canGoBack === "function" ? navigation.canGoBack() : false;
+  const [enquiries, setEnquiries] = useState<CustomerEnquiryResponse[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadEnquiries = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+      const data = await getMyEnquiries();
+      setEnquiries(data);
+    } catch (e) {
+      console.error("Failed to load enquiries:", e);
+      setError(e instanceof Error ? e.message : "Unable to load your enquiries.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadEnquiries();
+    }, [loadEnquiries])
+  );
+
   return (
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
     >
-      <Pressable onPress={() => router.back()}>
-        <Text style={styles.backText}>← Back</Text>
-      </Pressable>
-
-      <Text style={styles.heading}>My Enquiries</Text>
-      <Text style={styles.subtitle}>
-        Track your property enquiries and their progress.
-      </Text>
-
-      {enquiries.map((enquiry) => (
-        <View key={enquiry.id} style={styles.card}>
-          <View style={styles.topRow}>
-            <Text style={styles.reference}>{enquiry.id}</Text>
-
-            <View
-              style={[
-                styles.statusBadge,
-                enquiry.status === "Pending"
-                  ? styles.pendingBadge
-                  : styles.assignedBadge,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.statusText,
-                  enquiry.status === "Pending"
-                    ? styles.pendingText
-                    : styles.assignedText,
-                ]}
-              >
-                {enquiry.status}
-              </Text>
-            </View>
-          </View>
-
-          <Text style={styles.propertyTitle}>
-            {enquiry.title}
-          </Text>
-
-          <Text style={styles.location}>
-            📍 {enquiry.location}
-          </Text>
-
-          <Text style={styles.price}>{enquiry.price}</Text>
-
-          <View style={styles.divider} />
-
-          <Text style={styles.date}>
-            Enquiry submitted: {enquiry.date}
+      <View style={styles.headerRow}>
+        {canGoBack ? (
+          <Pressable
+            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+            onPress={() => navigation.goBack()}
+            accessibilityLabel="Go back"
+            hitSlop={10}
+          >
+            <Icon name="arrow-back" size="md" color={theme.colors.text.primary} />
+          </Pressable>
+        ) : (
+          <View style={styles.backButton} />
+        )}
+        <View style={styles.header}>
+          <Text style={styles.heading}>My Enquiries</Text>
+          <Text style={styles.subtitle}>
+            Track your property enquiries and their progress.
           </Text>
         </View>
-      ))}
+      </View>
 
-      <Pressable
-        style={styles.browseButton}
-        onPress={() => router.push("/properties")}
-      >
-        <Text style={styles.browseButtonText}>
-          Explore More Properties
-        </Text>
-      </Pressable>
+      {loading ? (
+        <View style={styles.list}>
+          {[0, 1, 2].map((key) => (
+            <PropertyCardSkeleton key={key} variant="horizontal" />
+          ))}
+        </View>
+      ) : error ? (
+        <ErrorState
+          title="Couldn't load your enquiries"
+          message={error}
+          actionLabel="Try again"
+          onAction={loadEnquiries}
+        />
+      ) : enquiries.length > 0 ? (
+        <View style={styles.list}>
+          {enquiries.map((enquiry) => {
+            const price = formatPrice(enquiry.property_price);
+            const awaiting = isAwaitingBrokerResponse(enquiry);
+
+            return (
+              <View
+                key={enquiry.id}
+                style={styles.card}
+              >
+                <View style={styles.topRow}>
+                  <Badge
+                    variant={statusBadgeVariant(enquiry.status)}
+                    size="sm"
+                    dot
+                  >
+                    {statusLabel(enquiry.status)}
+                  </Badge>
+                  <Text style={styles.reference}>
+                    {formatDate(enquiry.created_at)}
+                  </Text>
+                </View>
+
+                <Text style={styles.propertyTitle} numberOfLines={2}>
+                  {enquiry.property_title || "Property"}
+                </Text>
+
+                {(enquiry.property_address || enquiry.property_pincode) ? (
+                  <View style={styles.locationRow}>
+                    <Icon
+                      name="pin-outline"
+                      size="xs"
+                      color={theme.colors.text.tertiary}
+                    />
+                    <Text style={styles.location} numberOfLines={1}>
+                      {[enquiry.property_address, enquiry.property_pincode]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </Text>
+                  </View>
+                ) : null}
+
+                {price ? <Text style={styles.price}>{price}</Text> : null}
+
+                {enquiry.customer_message ? (
+                  <Text style={styles.message} numberOfLines={2}>
+                    “{enquiry.customer_message}”
+                  </Text>
+                ) : null}
+
+                {enquiry.assigned_broker_name ? (
+                  <View style={styles.brokerRow}>
+                    <View style={styles.brokerChip}>
+                      <Icon
+                        name="person-circle-outline"
+                        size="sm"
+                        color={theme.colors.primary[600]}
+                      />
+                    </View>
+                    <View style={styles.brokerText}>
+                      <Text style={styles.brokerName} numberOfLines={1}>
+                        {enquiry.assigned_broker_name}
+                        {enquiry.assigned_broker_business_name
+                          ? ` · ${enquiry.assigned_broker_business_name}`
+                          : ""}
+                      </Text>
+                    </View>
+                  </View>
+                ) : awaiting ? (
+                  <Text style={styles.assignmentHint}>
+                    A broker will be assigned to your enquiry soon.
+                  </Text>
+                ) : null}
+              </View>
+            );
+          })}
+        </View>
+      ) : (
+        <EmptyState
+          icon="chatbox-ellipses-outline"
+          title="No enquiries yet"
+          message="When you enquire about a property, it will show up here."
+        />
+      )}
+
+      <View style={styles.actions}>
+        <Button
+          title="Explore properties"
+          variant="primary"
+          leftIcon={<Icon name="compass" size="sm" color={theme.colors.text.inverse} />}
+          onPress={() => router.push("/properties")}
+        />
+      </View>
 
       <Text style={styles.disclaimer}>
-        Sample enquiries for UI demonstration. Live enquiry
-        tracking will be connected when the backend is built.
+        Enquiries are shared directly with Nestora brokers.
       </Text>
     </ScrollView>
   );
@@ -106,113 +247,136 @@ export default function MyEnquiries() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F7F8FA",
+    backgroundColor: theme.colors.background.primary,
   },
   content: {
-    padding: 20,
-    paddingTop: 24,
-    paddingBottom: 40,
+    padding: theme.space.xl,
+    paddingBottom: theme.space["3xl"],
   },
-  backText: {
-    color: "#555B68",
-    fontSize: 15,
-    fontWeight: "500",
-    marginBottom: 24,
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: theme.space.md,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: theme.borderRadius.lg,
+    backgroundColor: theme.colors.background.secondary,
+    borderWidth: 1,
+    borderColor: theme.colors.border.main,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 2,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  header: {
+    flex: 1,
   },
   heading: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: "#171923",
-    marginBottom: 8,
+    fontSize: theme.typography.fontSize["3xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
+    color: theme.colors.primary[800],
+    letterSpacing: -0.5,
   },
   subtitle: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: "#737987",
-    marginBottom: 24,
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.tertiary,
+    marginTop: theme.space.xs,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.base,
+  },
+  list: {
+    gap: theme.space.lg,
+    marginTop: theme.space.xl,
   },
   card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    padding: 18,
+    backgroundColor: theme.colors.background.secondary,
+    borderRadius: theme.borderRadius["2xl"],
     borderWidth: 1,
-    borderColor: "#E9EAF0",
-    marginBottom: 16,
+    borderColor: theme.colors.border.light,
+    padding: theme.space.lg,
+    gap: theme.space.sm,
+    ...theme.shadows.xs,
   },
   topRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 16,
   },
   reference: {
-    fontSize: 12,
-    color: "#888D99",
-    fontWeight: "600",
-  },
-  statusBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 20,
-  },
-  pendingBadge: {
-    backgroundColor: "#FFF2D6",
-  },
-  assignedBadge: {
-    backgroundColor: "#E5F1FF",
-  },
-  statusText: {
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  pendingText: {
-    color: "#966000",
-  },
-  assignedText: {
-    color: "#245FA8",
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.text.quaternary,
+    fontWeight: theme.typography.fontWeight.bold,
   },
   propertyTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#171923",
-    marginBottom: 8,
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.text.primary,
+  },
+  locationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.xs,
   },
   location: {
-    fontSize: 14,
-    color: "#737987",
-    marginBottom: 12,
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.tertiary,
+    flex: 1,
   },
   price: {
-    fontSize: 19,
-    fontWeight: "700",
-    color: "#E87524",
+    fontSize: theme.typography.fontSize["2xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
+    color: theme.colors.primary[800],
+    letterSpacing: -0.5,
   },
-  divider: {
-    height: 1,
-    backgroundColor: "#ECEEF2",
-    marginVertical: 16,
+  message: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.secondary,
+    fontStyle: "italic",
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.sm,
   },
-  date: {
-    fontSize: 12,
-    color: "#888D99",
-  },
-  browseButton: {
-    backgroundColor: "#E87524",
-    paddingVertical: 16,
-    borderRadius: 12,
+  brokerRow: {
+    flexDirection: "row",
     alignItems: "center",
-    marginTop: 8,
+    gap: theme.space.sm,
+    marginTop: theme.space.xs,
+    backgroundColor: theme.colors.primary[50],
+    borderRadius: theme.borderRadius.xl,
+    padding: theme.space.sm,
   },
-  browseButtonText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "700",
+  brokerChip: {
+    width: 32,
+    height: 32,
+    borderRadius: theme.borderRadius.full,
+    backgroundColor: theme.colors.primary[100],
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  brokerText: {
+    flex: 1,
+  },
+  brokerName: {
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.primary[800],
+  },
+  assignmentHint: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.tertiary,
+    backgroundColor: theme.colors.warning.light,
+    borderRadius: theme.borderRadius.lg,
+    padding: theme.space.sm,
+  },
+  actions: {
+    marginTop: theme.space.xl,
   },
   disclaimer: {
-    fontSize: 12,
-    color: "#969BA6",
     textAlign: "center",
-    lineHeight: 18,
-    marginTop: 18,
+    color: theme.colors.text.quaternary,
+    fontSize: theme.typography.fontSize.xs,
+    marginTop: theme.space.lg,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.xs,
   },
 });

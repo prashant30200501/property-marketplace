@@ -1,19 +1,20 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import {
-    ActivityIndicator,
-    Dimensions,
-    FlatList,
-    Image,
-    Modal,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  Dimensions,
+  FlatList,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
+import { Image } from "expo-image";
 
 import { getProperties, getPropertyPhotos } from "../services/api";
+import { theme } from "../constants/theme";
+import { Badge, Button, ErrorState, Icon, PropertyCardSkeleton } from "../components/ui";
 
 type Property = {
   id: string;
@@ -37,19 +38,6 @@ function formatPrice(price: number | string): string {
   return `₹${amount.toLocaleString("en-IN")}`;
 }
 
-function getPropertyEmoji(propertyType: string): string {
-  switch (propertyType.toLowerCase()) {
-    case "residential":
-      return "🏡";
-    case "commercial":
-      return "🏬";
-    case "land":
-      return "🌳";
-    default:
-      return "🏠";
-  }
-}
-
 function getPropertyTypeLabel(propertyType: string): string {
   switch (propertyType.toLowerCase()) {
     case "residential":
@@ -60,6 +48,17 @@ function getPropertyTypeLabel(propertyType: string): string {
       return "Land";
     default:
       return propertyType;
+  }
+}
+
+function getPropertyTypeIcon(propertyType: string): "home-outline" | "business-outline" | "construct-outline" {
+  switch (propertyType.toLowerCase()) {
+    case "commercial":
+      return "business-outline";
+    case "land":
+      return "construct-outline";
+    default:
+      return "home-outline";
   }
 }
 
@@ -126,20 +125,18 @@ export default function PropertyDetailsScreen() {
     }
   }, [id]);
 
-  useEffect(() => {
-    async function fetchProperty() {
-      await loadProperty();
-      // State updates are handled inside loadProperty with proper checks
-    }
-
-    fetchProperty();
-  }, [loadProperty]);
+  useFocusEffect(
+    useCallback(() => {
+      void loadProperty();
+    }, [loadProperty])
+  );
 
   if (loading) {
     return (
       <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color="#173F35" />
-        <Text style={styles.stateText}>Loading property details...</Text>
+        <View style={styles.loadingList}>
+          <PropertyCardSkeleton variant="vertical" />
+        </View>
       </View>
     );
   }
@@ -147,199 +144,232 @@ export default function PropertyDetailsScreen() {
   if (error || !property) {
     return (
       <View style={styles.centerContainer}>
-        <Text style={styles.notFound}>
-          {error ? "Unable to load property" : "Property not found"}
-        </Text>
-
-        <Text style={styles.stateText}>
-          {error ||
-            "This property may no longer be available or may not appear in the current listings."}
-        </Text>
-
-        {error ? (
-          <Pressable style={styles.retryButton} onPress={loadProperty}>
-            <Text style={styles.retryButtonText}>Try again</Text>
-          </Pressable>
-        ) : null}
-
-        <Pressable
-          style={styles.backButton}
+        <ErrorState
+          icon="home-outline"
+          title={error ? "Unable to load property" : "Property not found"}
+          message={
+            error ||
+            "This property may no longer be available or may not appear in the current listings."
+          }
+          actionLabel={error ? "Try again" : undefined}
+          onAction={error ? loadProperty : undefined}
+        />
+        <Button
+          title="Go back to properties"
+          variant="outline"
+          leftIcon={<Icon name="arrow-back" size="sm" color={theme.colors.primary[800]} />}
           onPress={() => router.back()}
-        >
-          <Text style={styles.backButtonText}>← Go back to properties</Text>
-        </Pressable>
+        />
       </View>
     );
   }
 
   const price = formatPrice(property.price);
   const propertyType = getPropertyTypeLabel(property.property_type);
+  const typeIcon = getPropertyTypeIcon(property.property_type);
 
   return (
     <>
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-    >
-      <Pressable
-        style={styles.backButton}
-        onPress={() => router.back()}
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.backButtonText}>← Back to properties</Text>
-      </Pressable>
-
-      <View style={styles.image}>
-        {photoUrls[0] ? (
+        <View style={styles.topRow}>
           <Pressable
-            style={styles.heroPhotoPressable}
-            onPress={() => openGallery(0)}
-            accessibilityRole="button"
-            accessibilityLabel="Open property photo gallery"
+            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+            onPress={() => router.back()}
+            accessibilityLabel="Go back to properties"
+            hitSlop={8}
           >
-            <Image
-              source={{ uri: photoUrls[0] }}
-              style={styles.heroPhoto}
-              resizeMode="cover"
-            />
+            <Icon name="arrow-back" size="md" color={theme.colors.text.primary} />
           </Pressable>
-        ) : (
-          <Text style={styles.emoji}>
-            {getPropertyEmoji(property.property_type)}
-          </Text>
-        )}
-
-        <View style={styles.tag}>
-          <Text style={styles.tagText}>{propertyType}</Text>
+          <View style={styles.topSpacer} />
         </View>
-      </View>
 
-      {photoUrls.length > 1 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.photoStrip}
-          contentContainerStyle={styles.photoStripContent}
-        >
-          {photoUrls.slice(1).map((uri, index) => (
+        {/* Hero image */}
+        <View style={styles.hero}>
+          {photoUrls[0] ? (
             <Pressable
-              key={`${uri}-${index}`}
-              onPress={() => openGallery(index + 1)}
+              style={StyleSheet.absoluteFill}
+              onPress={() => openGallery(0)}
               accessibilityRole="button"
-              accessibilityLabel={`Open property photo ${index + 2}`}
+              accessibilityLabel="Open property photo gallery"
+              hitSlop={0}
             >
               <Image
-                source={{ uri }}
-                style={styles.galleryPhoto}
-                resizeMode="cover"
+                source={{ uri: photoUrls[0] }}
+                style={styles.heroImage}
+                contentFit="cover"
+                transition={150}
               />
             </Pressable>
-          ))}
-        </ScrollView>
-      ) : null}
-
-      <View style={styles.detailsCard}>
-        <Text style={styles.listingType}>
-          {property.status === "available" ? "Available" : property.status}
-        </Text>
-
-        <Text style={styles.price}>{price}</Text>
-
-        <Text style={styles.title}>{property.title}</Text>
-
-        <Text style={styles.location}>📍 {property.address}</Text>
-
-        <Text style={styles.pincode}>PIN code: {property.pincode}</Text>
-
-        <View style={styles.divider} />
-
-        <Text style={styles.sectionTitle}>Property overview</Text>
-        <Text style={styles.overview}>{propertyType}</Text>
-
-        <Text style={styles.sectionTitle}>About this property</Text>
-        <Text style={styles.description}>
-          {property.description?.trim() ||
-            "The broker has not added a description for this property yet."}
-        </Text>
-
-        <Pressable
-          style={styles.enquiryButton}
-          onPress={() =>
-            router.push({
-              pathname: "/enquiry-confirmation",
-              params: {
-                propertyId: String(property.id),
-                title: property.title,
-                location: property.address,
-                price,
-              },
-            })
-          }
-        >
-          <Text style={styles.enquiryButtonText}>Enquire Now</Text>
-        </Pressable>
-
-        <Text style={styles.disclaimer}>
-          Property information is provided by the listing broker.
-        </Text>
-      </View>
-    </ScrollView>
-
-    <Modal
-      visible={galleryVisible}
-      animationType="fade"
-      transparent={false}
-      presentationStyle="fullScreen"
-      statusBarTranslucent
-      onRequestClose={() => setGalleryVisible(false)}
-    >
-      <View style={styles.galleryModal}>
-        <FlatList
-          key={activePhotoIndex}
-          data={photoUrls}
-          horizontal
-          pagingEnabled
-          initialScrollIndex={activePhotoIndex}
-          getItemLayout={(_, index) => ({
-            length: screenWidth,
-            offset: screenWidth * index,
-            index,
-          })}
-          keyExtractor={(uri, index) => `${uri}-${index}`}
-          showsHorizontalScrollIndicator={false}
-          onMomentumScrollEnd={(event) => {
-            const nextIndex = Math.round(
-              event.nativeEvent.contentOffset.x / screenWidth
-            );
-            setActivePhotoIndex(nextIndex);
-          }}
-          renderItem={({ item }) => (
-            <View style={{ width: screenWidth, height: screenHeight }}>
-              <Image
-                source={{ uri: item }}
-                style={styles.fullScreenPhoto}
-                resizeMode="contain"
-              />
+          ) : (
+            <View style={styles.heroFallback}>
+              <Icon name={typeIcon} size="2xl" color={theme.colors.primary[300]} />
             </View>
           )}
-        />
 
-        <Pressable
-          style={styles.galleryCloseButton}
-          onPress={() => setGalleryVisible(false)}
-          accessibilityRole="button"
-          accessibilityLabel="Close photo gallery"
-        >
-          <Text style={styles.galleryCloseText}>×</Text>
-        </Pressable>
+          <View style={styles.heroBadge}>
+            <Badge variant="accent" size="sm">
+              {propertyType}
+            </Badge>
+          </View>
+        </View>
 
-        <View style={styles.photoCounter}>
-          <Text style={styles.photoCounterText}>
-            {activePhotoIndex + 1} / {photoUrls.length}
+        {/* Photo strip */}
+        {photoUrls.length > 1 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.photoStrip}
+            contentContainerStyle={styles.photoStripContent}
+          >
+            {photoUrls.slice(1).map((uri, index) => (
+              <Pressable
+                key={`${uri}-${index}`}
+                style={({ pressed }) => [styles.galleryPhoto, pressed && { opacity: 0.8 }]}
+                onPress={() => openGallery(index + 1)}
+                accessibilityRole="button"
+                accessibilityLabel={`Open property photo ${index + 2}`}
+              >
+                <Image
+                  source={{ uri }}
+                  style={styles.galleryPhotoImage}
+                  contentFit="cover"
+                />
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
+
+        {/* Details */}
+        <View style={styles.detailsCard}>
+          <Badge
+            variant={property.status === "available" ? "status-available" : "status-pending"}
+            size="sm"
+            dot
+          >
+            {property.status === "available" ? "Available" : property.status}
+          </Badge>
+
+          <Text style={styles.price}>{price}</Text>
+
+          <Text style={styles.title}>{property.title}</Text>
+
+          <View style={styles.locationRow}>
+            <Icon name="pin-outline" size="sm" color={theme.colors.text.tertiary} />
+            <Text style={styles.location}>{property.address}</Text>
+          </View>
+
+          <View style={styles.metaRow}>
+            <View style={styles.metaItem}>
+              <Icon name={typeIcon} size="sm" color={theme.colors.primary[600]} />
+              <Text style={styles.metaText}>{propertyType}</Text>
+            </View>
+            <View style={styles.metaItem}>
+              <Icon name="construct-outline" size="sm" color={theme.colors.text.tertiary} />
+              <Text style={styles.metaText}>PIN {property.pincode}</Text>
+            </View>
+          </View>
+
+          <View style={styles.divider} />
+
+          <Text style={styles.sectionTitle}>About this property</Text>
+          <Text style={styles.description}>
+            {property.description?.trim() ||
+              "The broker has not added a description for this property yet."}
+          </Text>
+
+          <View style={styles.actions}>
+            <Button
+              title="Enquire Now"
+              variant="primary"
+              size="lg"
+              fullWidth
+              leftIcon={
+                <Icon
+                  name="chatbox-ellipses-outline"
+                  size="sm"
+                  color={theme.colors.text.inverse}
+                />
+              }
+              onPress={() =>
+                router.push({
+                  pathname: "/enquiry-confirmation",
+                  params: {
+                    propertyId: String(property.id),
+                    title: property.title,
+                    location: property.address,
+                    price,
+                  },
+                })
+              }
+            />
+          </View>
+
+          <Text style={styles.disclaimer}>
+            Property information is provided by the listing broker.
           </Text>
         </View>
-      </View>
-    </Modal>
+      </ScrollView>
+
+      {/* Full-screen gallery */}
+      <Modal
+        visible={galleryVisible}
+        animationType="fade"
+        transparent={false}
+        presentationStyle="fullScreen"
+        statusBarTranslucent
+        onRequestClose={() => setGalleryVisible(false)}
+      >
+        <View style={styles.galleryModal}>
+          <FlatList
+            key={activePhotoIndex}
+            data={photoUrls}
+            horizontal
+            pagingEnabled
+            initialScrollIndex={activePhotoIndex}
+            getItemLayout={(_, index) => ({
+              length: screenWidth,
+              offset: screenWidth * index,
+              index,
+            })}
+            keyExtractor={(uri, index) => `${uri}-${index}`}
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={(event) => {
+              const nextIndex = Math.round(
+                event.nativeEvent.contentOffset.x / screenWidth
+              );
+              setActivePhotoIndex(nextIndex);
+            }}
+            renderItem={({ item }) => (
+              <View style={{ width: screenWidth, height: screenHeight }}>
+                <Image
+                  source={{ uri: item }}
+                  style={styles.fullScreenPhoto}
+                  contentFit="contain"
+                />
+              </View>
+            )}
+          />
+
+          <Pressable
+            style={styles.galleryCloseButton}
+            onPress={() => setGalleryVisible(false)}
+            accessibilityRole="button"
+            accessibilityLabel="Close photo gallery"
+          >
+            <Icon name="close" size="md" color={theme.colors.text.inverse} />
+          </Pressable>
+
+          <View style={styles.photoCounter}>
+            <Text style={styles.photoCounterText}>
+              {activePhotoIndex + 1} / {photoUrls.length}
+            </Text>
+          </View>
+        </View>
+      </Modal>
     </>
   );
 }
@@ -347,74 +377,159 @@ export default function PropertyDetailsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8F8F5",
+    backgroundColor: theme.colors.background.primary,
   },
   content: {
-    padding: 20,
-    paddingTop: 24,
-    paddingBottom: 40,
+    padding: theme.space.xl,
+    paddingBottom: theme.space["3xl"],
   },
   centerContainer: {
     flex: 1,
-    backgroundColor: "#F8F8F5",
+    backgroundColor: theme.colors.background.primary,
     alignItems: "center",
     justifyContent: "center",
-    padding: 24,
+    padding: theme.space.xl,
+    gap: theme.space.lg,
   },
-  stateText: {
-    color: "#6F786F",
-    fontSize: 14,
-    lineHeight: 21,
-    textAlign: "center",
-    marginTop: 12,
+  loadingList: {
+    alignSelf: "stretch",
+  },
+  topRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: theme.space.md,
+  },
+  topSpacer: {
+    width: 40,
+    height: 40,
   },
   backButton: {
-    alignSelf: "flex-start",
-    paddingVertical: 10,
-    marginBottom: 16,
-  },
-  backButtonText: {
-    color: "#47765E",
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  image: {
-    height: 230,
-    backgroundColor: "#E5EDE7",
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: theme.borderRadius.lg,
+    backgroundColor: theme.colors.background.secondary,
+    borderWidth: 1,
+    borderColor: theme.colors.border.main,
     alignItems: "center",
     justifyContent: "center",
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  hero: {
+    height: 260,
+    borderRadius: theme.borderRadius["2xl"],
+    overflow: "hidden",
+    backgroundColor: theme.colors.primary[50],
     position: "relative",
-    marginBottom: 20,
+    marginBottom: theme.space.md,
   },
-  emoji: {
-    fontSize: 85,
-  },
-  heroPhotoPressable: {
+  heroImage: {
     width: "100%",
     height: "100%",
   },
-  heroPhoto: {
-    width: "100%",
-    height: "100%",
-    borderRadius: 18,
+  heroFallback: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroBadge: {
+    position: "absolute",
+    top: theme.space.md,
+    left: theme.space.md,
   },
   photoStrip: {
-    marginTop: -8,
-    marginBottom: 20,
+    marginBottom: theme.space.lg,
   },
   photoStripContent: {
-    gap: 10,
+    gap: theme.space.sm,
   },
   galleryPhoto: {
     width: 112,
     height: 82,
-    borderRadius: 10,
-    backgroundColor: "#E5EDE7",
+    borderRadius: theme.borderRadius.lg,
+    overflow: "hidden",
+    backgroundColor: theme.colors.neutral[200],
+  },
+  galleryPhotoImage: {
+    width: "100%",
+    height: "100%",
+  },
+  detailsCard: {
+    backgroundColor: theme.colors.background.secondary,
+    borderRadius: theme.borderRadius["2xl"],
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
+    padding: theme.space.xl,
+    gap: theme.space.sm,
+    ...theme.shadows.xs,
+  },
+  price: {
+    color: theme.colors.primary[800],
+    fontSize: theme.typography.fontSize["2xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
+    letterSpacing: -0.5,
+    marginTop: theme.space.xs,
+  },
+  title: {
+    color: theme.colors.text.primary,
+    fontSize: theme.typography.fontSize.xl,
+    fontWeight: theme.typography.fontWeight.bold,
+    marginTop: 2,
+  },
+  locationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.xs,
+    marginTop: theme.space.sm,
+  },
+  location: {
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.base,
+    flex: 1,
+  },
+  metaRow: {
+    flexDirection: "row",
+    gap: theme.space.lg,
+    marginTop: theme.space.xs,
+  },
+  metaItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.xs,
+  },
+  metaText: {
+    color: theme.colors.text.secondary,
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.semibold,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: theme.colors.border.light,
+    marginVertical: theme.space.lg,
+  },
+  sectionTitle: {
+    color: theme.colors.text.primary,
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: theme.typography.fontWeight.bold,
+  },
+  description: {
+    color: theme.colors.text.secondary,
+    fontSize: theme.typography.fontSize.base,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.base,
+  },
+  actions: {
+    marginTop: theme.space.xl,
+  },
+  disclaimer: {
+    color: theme.colors.text.quaternary,
+    fontSize: theme.typography.fontSize.xs,
+    textAlign: "center",
+    marginTop: theme.space.lg,
   },
   galleryModal: {
     flex: 1,
-    backgroundColor: "#000000",
+    backgroundColor: theme.colors.neutral[950],
   },
   fullScreenPhoto: {
     width: "100%",
@@ -427,135 +542,23 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: "rgba(30, 30, 30, 0.75)",
+    backgroundColor: "rgba(24, 20, 48, 0.75)",
     alignItems: "center",
     justifyContent: "center",
     zIndex: 2,
-  },
-  galleryCloseText: {
-    color: "#FFFFFF",
-    fontSize: 32,
-    lineHeight: 36,
-    fontWeight: "400",
   },
   photoCounter: {
     position: "absolute",
     top: 64,
     alignSelf: "center",
-    backgroundColor: "rgba(30, 30, 30, 0.7)",
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    backgroundColor: "rgba(24, 20, 48, 0.7)",
+    borderRadius: theme.borderRadius.lg,
+    paddingHorizontal: theme.space.md,
+    paddingVertical: theme.space.xs,
   },
   photoCounterText: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  tag: {
-    position: "absolute",
-    top: 16,
-    left: 16,
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 8,
-  },
-  tagText: {
-    color: "#173F35",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  detailsCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: "#E8EBE5",
-  },
-  listingType: {
-    color: "#668674",
-    fontSize: 13,
-    fontWeight: "700",
-    marginBottom: 8,
-    textTransform: "capitalize",
-  },
-  price: {
-    color: "#173F35",
-    fontSize: 25,
-    fontWeight: "700",
-    marginBottom: 8,
-  },
-  title: {
-    color: "#263B30",
-    fontSize: 21,
-    fontWeight: "700",
-  },
-  location: {
-    color: "#7B827C",
-    fontSize: 14,
-    marginTop: 10,
-  },
-  pincode: {
-    color: "#7B827C",
-    fontSize: 13,
-    marginTop: 6,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: "#EEF0EC",
-    marginVertical: 22,
-  },
-  sectionTitle: {
-    color: "#202A25",
-    fontSize: 17,
-    fontWeight: "700",
-    marginTop: 18,
-    marginBottom: 10,
-  },
-  overview: {
-    color: "#526057",
-    fontSize: 14,
-  },
-  description: {
-    color: "#6F786F",
-    fontSize: 14,
-    lineHeight: 22,
-  },
-  enquiryButton: {
-    backgroundColor: "#173F35",
-    borderRadius: 12,
-    paddingVertical: 15,
-    alignItems: "center",
-    marginTop: 28,
-  },
-  enquiryButtonText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  disclaimer: {
-    color: "#929890",
-    fontSize: 11,
-    textAlign: "center",
-    marginTop: 16,
-  },
-  notFound: {
-    color: "#263B30",
-    fontSize: 18,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  retryButton: {
-    backgroundColor: "#173F35",
-    borderRadius: 10,
-    paddingHorizontal: 22,
-    paddingVertical: 12,
-    marginTop: 20,
-  },
-  retryButtonText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "700",
+    color: theme.colors.text.inverse,
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.bold,
   },
 });

@@ -1,23 +1,21 @@
 import { Tabs } from "expo-router";
-import { Platform, StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, View, type ColorValue } from "react-native";
+import type { ComponentProps } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { theme } from "../../constants/theme";
 
-const GREEN = "#173F35";
-const MUTED = "#89928B";
-
-function TabIcon({
-  symbol,
-  focused,
-}: {
-  symbol: string;
-  focused: boolean;
-}) {
-  return (
-    <View style={[styles.iconBox, focused && styles.activeIconBox]}>
-      <Text style={[styles.icon, focused && styles.activeIcon]}>
-        {symbol}
-      </Text>
+function tabIcon(focused: boolean, color: ColorValue) {
+  const base = (name: ComponentProps<typeof Ionicons>["name"]) => (
+    <View
+      style={[
+        styles.iconBox,
+        focused && { backgroundColor: theme.colors.primary[100] },
+      ]}
+    >
+      <Ionicons name={name} size={24} color={focused ? theme.colors.primary[800] : color} />
     </View>
   );
+  return base;
 }
 
 export default function CustomerTabsLayout() {
@@ -25,10 +23,11 @@ export default function CustomerTabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: GREEN,
-        tabBarInactiveTintColor: MUTED,
+        tabBarActiveTintColor: theme.colors.primary[800],
+        tabBarInactiveTintColor: theme.colors.text.tertiary,
         tabBarLabelStyle: styles.label,
         tabBarStyle: styles.tabBar,
+        tabBarItemStyle: styles.tabItem,
         tabBarHideOnKeyboard: true,
       }}
     >
@@ -36,9 +35,8 @@ export default function CustomerTabsLayout() {
         name="index"
         options={{
           title: "Home",
-          tabBarIcon: ({ focused }) => (
-            <TabIcon symbol="⌂" focused={focused} />
-          ),
+          tabBarIcon: ({ focused, color }) =>
+            tabIcon(focused, color)(focused ? "home" : "home-outline"),
         }}
       />
 
@@ -46,9 +44,8 @@ export default function CustomerTabsLayout() {
         name="explore"
         options={{
           title: "Explore",
-          tabBarIcon: ({ focused }) => (
-            <TabIcon symbol="⌕" focused={focused} />
-          ),
+          tabBarIcon: ({ focused, color }) =>
+            tabIcon(focused, color)(focused ? "compass" : "compass-outline"),
         }}
       />
 
@@ -56,9 +53,8 @@ export default function CustomerTabsLayout() {
         name="saved"
         options={{
           title: "Saved",
-          tabBarIcon: ({ focused }) => (
-            <TabIcon symbol="♡" focused={focused} />
-          ),
+          tabBarIcon: ({ focused, color }) =>
+            tabIcon(focused, color)(focused ? "heart" : "heart-outline"),
         }}
       />
 
@@ -66,9 +62,8 @@ export default function CustomerTabsLayout() {
         name="enquiries"
         options={{
           title: "Enquiries",
-          tabBarIcon: ({ focused }) => (
-            <TabIcon symbol="▤" focused={focused} />
-          ),
+          tabBarIcon: ({ focused, color }) =>
+            tabIcon(focused, color)(focused ? "document-text" : "document-text-outline"),
         }}
       />
 
@@ -76,9 +71,8 @@ export default function CustomerTabsLayout() {
         name="account"
         options={{
           title: "Account",
-          tabBarIcon: ({ focused }) => (
-            <TabIcon symbol="♙" focused={focused} />
-          ),
+          tabBarIcon: ({ focused, color }) =>
+            tabIcon(focused, color)(focused ? "person" : "person-outline"),
         }}
       />
     </Tabs>
@@ -87,33 +81,26 @@ export default function CustomerTabsLayout() {
 
 const styles = StyleSheet.create({
   tabBar: {
-    backgroundColor: "#FFFFFF",
-    borderTopColor: "#E8ECE7",
+    backgroundColor: theme.colors.background.secondary,
+    borderTopColor: theme.colors.border.light,
     borderTopWidth: 1,
     height: Platform.OS === "ios" ? 86 : 66,
     paddingTop: 7,
     paddingBottom: Platform.OS === "ios" ? 23 : 7,
     elevation: 8,
   },
+  tabItem: {
+    paddingVertical: 2,
+  },
   label: {
     fontSize: 10,
     fontWeight: "600",
   },
   iconBox: {
-    width: 38,
+    width: 40,
     height: 28,
-    borderRadius: 12,
+    borderRadius: theme.borderRadius.lg,
     alignItems: "center",
     justifyContent: "center",
-  },
-  activeIconBox: {
-    backgroundColor: "#E5EDE7",
-  },
-  icon: {
-    fontSize: 23,
-    color: MUTED,
-  },
-  activeIcon: {
-    color: GREEN,
   },
 });

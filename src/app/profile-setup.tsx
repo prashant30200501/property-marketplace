@@ -6,9 +6,15 @@ import {
     ScrollView,
     StyleSheet,
     Text,
-    TextInput,
     View,
 } from "react-native";
+import { theme } from "../constants/theme";
+import {
+  Button,
+  Card,
+  Icon,
+  Input,
+} from "../components/ui";
 
 export default function ProfileSetupScreen() {
     const router = useRouter();
@@ -116,47 +122,40 @@ const { role } = useLocalSearchParams<{
       </View>
 
       {/* Personal details */}
-      <View style={styles.card}>
+      <Card variant="default" padding="lg" style={styles.card}>
         <Text style={styles.sectionTitle}>
           Personal details
         </Text>
 
-        <Text style={styles.label}>Full name</Text>
-        <TextInput
-          style={styles.input}
+        <Input
+          label="Full name"
           placeholder="Enter your full name"
-          placeholderTextColor="#929890"
           value={name}
           onChangeText={setName}
+          size="lg"
           autoCapitalize="words"
         />
 
-        <Text style={styles.label}>Email address</Text>
-        <TextInput
-          style={styles.input}
+        <Input
+          label="Email address"
           placeholder="Enter your email"
-          placeholderTextColor="#929890"
           value={email}
           onChangeText={setEmail}
-          keyboardType="email-address"
+          size="lg"
+          type="email"
           autoCapitalize="none"
+          helperText="These details will come from Google sign-in when authentication is connected."
         />
-
-        <Text style={styles.helperText}>
-          These details will come from Google sign-in
-          when authentication is connected.
-        </Text>
-      </View>
+      </Card>
 
       {/* Mobile verification */}
-      <View style={styles.card}>
+      <Card variant="default" padding="lg" style={styles.card}>
         <Text style={styles.sectionTitle}>
           Mobile number
         </Text>
 
         <Text style={styles.helperText}>
-          Your number is required so brokers can contact
-          you about your enquiries.
+          Your number is required so brokers can contact you about your enquiries.
         </Text>
 
         <View style={styles.phoneRow}>
@@ -164,10 +163,8 @@ const { role } = useLocalSearchParams<{
             <Text style={styles.countryCodeText}>+91</Text>
           </View>
 
-          <TextInput
-            style={styles.phoneInput}
+          <Input
             placeholder="10-digit mobile number"
-            placeholderTextColor="#929890"
             value={phone}
             onChangeText={(value) => {
               setPhone(value.replace(/\D/g, "").slice(0, 10));
@@ -175,83 +172,94 @@ const { role } = useLocalSearchParams<{
               setVerified(false);
               setOtp("");
             }}
-            keyboardType="number-pad"
+            type="phone"
+            size="lg"
+            autoCapitalize="none"
             maxLength={10}
+            style={styles.phoneInput}
           />
         </View>
 
         {!verified ? (
-          <Pressable
-            style={styles.secondaryButton}
+          <Button
+            title={otpSent ? "Resend OTP" : "Send OTP"}
+            variant="outline"
+            size="md"
+            fullWidth
+            style={styles.otpButton}
             onPress={handleSendOtp}
-          >
-            <Text style={styles.secondaryButtonText}>
-              {otpSent ? "Resend OTP" : "Send OTP"}
-            </Text>
-          </Pressable>
+          />
         ) : (
           <View style={styles.verifiedBadge}>
-            <Text style={styles.verifiedText}>
-              ✓ Mobile number verified
-            </Text>
+            <View style={styles.verifiedRow}>
+              <Icon
+                name="checkmark-circle"
+                size="md"
+                color={theme.colors.success.main}
+              />
+              <Text style={styles.verifiedText}>
+                Mobile number verified
+              </Text>
+            </View>
           </View>
         )}
 
         {otpSent && !verified && (
           <>
-            <Text style={styles.label}>Enter OTP</Text>
-
-            <TextInput
-              style={styles.input}
+            <Input
+              label="Enter OTP"
               placeholder="6-digit OTP"
-              placeholderTextColor="#929890"
               value={otp}
               onChangeText={(value) =>
                 setOtp(value.replace(/\D/g, "").slice(0, 6))
               }
-              keyboardType="number-pad"
+              type="number"
+              size="lg"
+              autoCapitalize="none"
               maxLength={6}
+              style={styles.otpField}
             />
 
-            <Pressable
-              style={styles.secondaryButton}
+            <Button
+              title="Verify OTP"
+              variant="outline"
+              size="md"
+              fullWidth
+              style={styles.otpButton}
               onPress={handleVerifyOtp}
-            >
-              <Text style={styles.secondaryButtonText}>
-                Verify OTP
-              </Text>
-            </Pressable>
+            />
           </>
         )}
-      </View>
+      </Card>
 
       {/* Location */}
-      <View style={styles.card}>
+      <Card variant="default" padding="lg" style={styles.card}>
         <Text style={styles.sectionTitle}>
           Your location
         </Text>
 
         <Text style={styles.helperText}>
-          Enter your PIN code so we can help connect you
-          with brokers in the relevant area.
+          Enter your PIN code so we can help connect you with brokers in the relevant area.
         </Text>
 
-        <Text style={styles.label}>PIN code</Text>
-
-        <TextInput
-          style={styles.input}
+        <Input
+          label="PIN code"
           placeholder="Enter 6-digit PIN code"
-          placeholderTextColor="#929890"
           value={pincode}
           onChangeText={(value) =>
             setPincode(value.replace(/\D/g, "").slice(0, 6))
           }
-          keyboardType="number-pad"
+          type="number"
+          size="lg"
+          autoCapitalize="none"
           maxLength={6}
         />
 
         <Pressable
-          style={styles.locationButton}
+          style={({ pressed }) => [
+            styles.locationButton,
+            pressed && { opacity: 0.7 },
+          ]}
           onPress={() =>
             Alert.alert(
               "Location",
@@ -259,25 +267,38 @@ const { role } = useLocalSearchParams<{
             )
           }
         >
-          <Text style={styles.locationButtonText}>
-            ◎  Use my current location
-          </Text>
+          <View style={styles.locationRow}>
+            <Icon
+              name="locate-outline"
+              size="sm"
+              color={theme.colors.primary[800]}
+            />
+            <Text style={styles.locationButtonText}>
+              Use my current location
+            </Text>
+          </View>
         </Pressable>
-      </View>
+      </Card>
 
       {/* Continue */}
-      <Pressable
+      <Button
+        title="Complete profile"
+        variant="primary"
+        size="lg"
+        fullWidth
         style={styles.continueButton}
+        rightIcon={
+          <Icon
+            name="arrow-forward"
+            size="sm"
+            color={theme.colors.text.inverse}
+          />
+        }
         onPress={handleContinue}
-      >
-        <Text style={styles.continueButtonText}>
-          Complete profile →
-        </Text>
-      </Pressable>
+      />
 
       <Text style={styles.footer}>
-        Your details help us connect you with relevant
-        property brokers.
+        Your details help us connect you with relevant property brokers.
       </Text>
     </ScrollView>
   );
@@ -286,170 +307,136 @@ const { role } = useLocalSearchParams<{
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8F8F5",
+    backgroundColor: theme.colors.background.primary,
   },
   content: {
-    padding: 20,
-    paddingTop: 35,
-    paddingBottom: 40,
+    padding: theme.space.xl,
+    paddingTop: theme.space["3xl"],
+    paddingBottom: theme.space["3xl"],
   },
   eyebrow: {
-    fontSize: 11,
-    fontWeight: "700",
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.extrabold,
     letterSpacing: 2,
-    color: "#668674",
-    marginBottom: 10,
+    color: theme.colors.accent[600],
+    marginBottom: theme.space.md,
   },
   heading: {
-    fontSize: 27,
-    fontWeight: "700",
-    color: "#173F35",
+    fontSize: theme.typography.fontSize["3xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
+    letterSpacing: -0.5,
+    color: theme.colors.primary[800],
   },
   subtitle: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: "#777",
-    marginTop: 8,
+    fontSize: theme.typography.fontSize.base,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.base,
+    color: theme.colors.text.tertiary,
+    marginTop: theme.space.sm,
   },
   progressContainer: {
-    marginTop: 24,
-    marginBottom: 24,
+    marginTop: theme.space["2xl"],
+    marginBottom: theme.space["2xl"],
   },
   progressTrack: {
     height: 5,
-    backgroundColor: "#E2E8E1",
+    backgroundColor: theme.colors.border.main,
     borderRadius: 5,
     overflow: "hidden",
   },
   progressFill: {
     width: "75%",
     height: "100%",
-    backgroundColor: "#47765E",
+    backgroundColor: theme.colors.primary[800],
     borderRadius: 5,
   },
   progressText: {
-    fontSize: 11,
-    color: "#788078",
-    marginTop: 8,
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.text.tertiary,
+    marginTop: theme.space.sm,
   },
   card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    padding: 18,
-    marginBottom: 18,
-    borderWidth: 1,
-    borderColor: "#E8EBE5",
+    borderColor: theme.colors.border.light,
+    marginBottom: theme.space.lg,
+    gap: theme.space.sm,
+    ...theme.shadows.xs,
   },
   sectionTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: "#202A25",
-    marginBottom: 16,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#36483C",
-    marginBottom: 8,
-    marginTop: 14,
-  },
-  input: {
-    height: 50,
-    borderWidth: 1,
-    borderColor: "#E2E8E1",
-    borderRadius: 11,
-    paddingHorizontal: 14,
-    fontSize: 14,
-    color: "#263B30",
-    backgroundColor: "#FFFFFF",
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.text.primary,
+    marginBottom: theme.space.md,
   },
   helperText: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: "#7B827C",
-    marginBottom: 4,
+    fontSize: theme.typography.fontSize.sm,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.sm,
+    color: theme.colors.text.tertiary,
+    marginBottom: theme.space.xs,
   },
   phoneRow: {
     flexDirection: "row",
-    gap: 10,
+    gap: theme.space.md,
   },
   countryCode: {
-    height: 50,
-    paddingHorizontal: 15,
+    height: 44,
+    paddingHorizontal: theme.space.lg,
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#E2E8E1",
-    borderRadius: 11,
-    backgroundColor: "#F8F8F5",
+    borderColor: theme.colors.border.main,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.background.primary,
   },
   countryCodeText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#263B30",
+    fontSize: theme.typography.fontSize.base,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.text.primary,
   },
   phoneInput: {
     flex: 1,
-    height: 50,
-    borderWidth: 1,
-    borderColor: "#E2E8E1",
-    borderRadius: 11,
-    paddingHorizontal: 14,
-    fontSize: 14,
-    color: "#263B30",
   },
-  secondaryButton: {
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "#47765E",
-    borderRadius: 11,
-    paddingVertical: 13,
-    marginTop: 14,
+  otpButton: {
+    marginTop: theme.space.lg,
   },
-  secondaryButtonText: {
-    color: "#47765E",
-    fontSize: 14,
-    fontWeight: "700",
+  otpField: {
+    marginTop: theme.space.lg,
   },
   verifiedBadge: {
-    backgroundColor: "#EAF4EC",
-    borderRadius: 10,
-    padding: 13,
-    marginTop: 14,
+    backgroundColor: theme.colors.success.light,
+    borderRadius: theme.borderRadius.md,
+    padding: theme.space.md,
+    marginTop: theme.space.lg,
+  },
+  verifiedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.space.xs,
   },
   verifiedText: {
-    color: "#28613D",
-    fontSize: 13,
-    fontWeight: "700",
-    textAlign: "center",
+    color: theme.colors.success.main,
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.bold,
   },
   locationButton: {
+    marginTop: theme.space.md,
+  },
+  locationRow: {
+    flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 13,
-    marginTop: 8,
+    gap: theme.space.xs,
   },
   locationButtonText: {
-    color: "#47765E",
-    fontSize: 13,
-    fontWeight: "700",
+    color: theme.colors.primary[800],
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.bold,
   },
   continueButton: {
-    backgroundColor: "#173F35",
-    borderRadius: 14,
-    paddingVertical: 16,
-    alignItems: "center",
-    marginTop: 4,
-  },
-  continueButtonText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "700",
+    marginTop: theme.space.xs,
   },
   footer: {
     textAlign: "center",
-    fontSize: 11,
-    lineHeight: 17,
-    color: "#929890",
-    marginTop: 18,
+    fontSize: theme.typography.fontSize.xs,
+    lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.xs,
+    color: theme.colors.text.quaternary,
+    marginTop: theme.space.lg,
   },
 });

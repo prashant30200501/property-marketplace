@@ -17,6 +17,7 @@ import { theme } from "../constants/theme";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { Card } from "../components/ui/Card";
+import { Icon } from "../components/ui/Icon";
 
 type Role = "Customer" | "Broker";
 
@@ -126,7 +127,7 @@ export default function RegisterScreen() {
               accessibilityLabel="Go back"
               hitSlop={10}
             >
-              <Text style={styles.backText}>‹</Text>
+              <Icon name="arrow-back" size="md" color={theme.colors.primary[800]} />
             </Pressable>
 
             <View style={styles.brandMark}>
@@ -223,12 +224,15 @@ export default function RegisterScreen() {
               secureTextEntry={!showPassword}
               autoCapitalize="none"
               rightIcon={
-                <Pressable onPress={() => setShowPassword(!showPassword)} hitSlop={10}>
-                  <Text style={styles.showText}>
-                    {showPassword ? "HIDE" : "SHOW"}
-                  </Text>
-                </Pressable>
+                <Icon
+                  name={
+                    showPassword ? "eye-outline" : "eye-off-outline"
+                  }
+                  size="sm"
+                  color={theme.colors.text.tertiary}
+                />
               }
+              onRightIconPress={() => setShowPassword(!showPassword)}
             />
 
             <Input
@@ -301,12 +305,6 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.border.main,
     alignItems: "center",
     justifyContent: "center",
-  },
-  backText: {
-    color: theme.colors.primary[800],
-    fontSize: 28,
-    lineHeight: 32,
-    marginTop: -2,
   },
   brandMark: {
     width: 56,
@@ -443,10 +441,5 @@ const styles = StyleSheet.create({
     letterSpacing: 1.7,
     textAlign: "center",
     marginTop: theme.space["2xl"],
-  },
-  showText: {
-    color: theme.colors.primary[600],
-    fontSize: theme.typography.fontSize.xs,
-    fontWeight: theme.typography.fontWeight.extrabold,
   },
 });

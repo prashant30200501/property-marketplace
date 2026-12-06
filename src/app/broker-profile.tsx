@@ -1,18 +1,65 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
-    ActivityIndicator,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 
+import { theme } from "../constants/theme";
 import {
-    getBrokerVerificationStatus,
-    type BrokerVerificationStatus,
+  Button,
+  ErrorState,
+  Icon,
+  Skeleton,
+  type IconName,
+} from "../components/ui";
+import {
+  getBrokerVerificationStatus,
+  type BrokerVerificationStatus,
 } from "../services/api";
+
+type StatusTone = {
+  background: string;
+  border: string;
+  icon: IconName;
+  iconColor: string;
+};
+
+const getStatusTone = (status: BrokerVerificationStatus["status"] | undefined): StatusTone => {
+  switch (status) {
+    case "verified":
+      return {
+        background: theme.colors.success.light,
+        border: theme.colors.success.main,
+        icon: "checkmark-circle-outline",
+        iconColor: theme.colors.success.main,
+      };
+    case "under_review":
+      return {
+        background: theme.colors.info.light,
+        border: theme.colors.info.main,
+        icon: "time-outline",
+        iconColor: theme.colors.info.main,
+      };
+    case "rejected":
+      return {
+        background: theme.colors.error.light,
+        border: theme.colors.error.main,
+        icon: "alert-circle-outline",
+        iconColor: theme.colors.error.main,
+      };
+    default:
+      return {
+        background: theme.colors.primary[100],
+        border: theme.colors.primary[300],
+        icon: "lock-closed-outline",
+        iconColor: theme.colors.primary[600],
+      };
+  }
+};
 
 export default function BrokerProfileScreen() {
   const router = useRouter();
@@ -22,7 +69,7 @@ export default function BrokerProfileScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const loadVerification = async () => {
+  const loadVerification = useCallback(async () => {
     try {
       setError("");
       const data = await getBrokerVerificationStatus();
@@ -36,16 +83,18 @@ export default function BrokerProfileScreen() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
-      loadVerification();
-    }, []),
+      void loadVerification();
+    }, [loadVerification]),
   );
 
+  const status = verification?.status;
+
   const getStatusTitle = () => {
-    switch (verification?.status) {
+    switch (status) {
       case "verified":
         return "Verified";
       case "under_review":
@@ -60,14 +109,14 @@ export default function BrokerProfileScreen() {
   };
 
   const getStatusDescription = () => {
-    switch (verification?.status) {
+    switch (status) {
       case "verified":
         return "Your broker account has been verified. You can manage your Nestora business.";
       case "under_review":
         return "Your KYC submission is being reviewed by the Nestora team.";
       case "rejected":
         return (
-          verification.rejection_reason ||
+          verification?.rejection_reason ||
           "Your verification was rejected. Please review your information and submit again."
         );
       case "suspended":
@@ -77,20 +126,32 @@ export default function BrokerProfileScreen() {
     }
   };
 
-  const statusIcon =
-    verification?.status === "verified"
-      ? "✓"
-      : verification?.status === "under_review"
-        ? "⏳"
-        : verification?.status === "rejected"
-          ? "!"
-          : "🔐";
+  const tone = getStatusTone(status);
+  const isVerified = status === "verified";
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#173F35" />
-        <Text style={styles.loadingText}>Loading your profile...</Text>
+      <View style={styles.container}>
+        <View style={styles.skeletonContent}>
+          <Skeleton width={140} height={16} />
+          <Skeleton
+            width={240}
+            height={32}
+            style={{ marginTop: theme.space.md }}
+          />
+          <Skeleton
+            width="100%"
+            height={96}
+            borderRadius={theme.borderRadius["2xl"]}
+            style={{ marginTop: theme.space["2xl"] }}
+          />
+          <Skeleton
+            width="100%"
+            height={220}
+            borderRadius={theme.borderRadius["2xl"]}
+            style={{ marginTop: theme.space["3xl"] }}
+          />
+        </View>
       </View>
     );
   }
@@ -102,8 +163,12 @@ export default function BrokerProfileScreen() {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backButton}>
-          <Text style={styles.backText}>‹</Text>
+        <Pressable
+          onPress={() => router.back()}
+          style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+          hitSlop={8}
+        >
+          <Icon name="arrow-back-outline" size="md" color={theme.colors.primary[600]} />
         </Pressable>
 
         <View>
@@ -115,35 +180,29 @@ export default function BrokerProfileScreen() {
       </View>
 
       {error ? (
-        <View style={styles.errorCard}>
-          <Text style={styles.errorTitle}>Unable to load profile</Text>
-          <Text style={styles.errorText}>{error}</Text>
-
-          <Pressable onPress={loadVerification} style={styles.retryButton}>
-            <Text style={styles.retryText}>Try again</Text>
-          </Pressable>
-        </View>
+        <ErrorState
+          title="Unable to load profile"
+          message={error}
+          actionLabel="Try again"
+          onAction={loadVerification}
+          style={styles.errorState}
+        />
       ) : (
         <>
           <View
             style={[
               styles.statusCard,
-              verification?.status === "verified" && styles.verifiedCard,
-              verification?.status === "under_review" &&
-                styles.reviewCard,
-              verification?.status === "rejected" && styles.rejectedCard,
+              { backgroundColor: tone.background, borderColor: tone.border },
             ]}
           >
             <View style={styles.statusIconContainer}>
-              <Text style={styles.statusIcon}>{statusIcon}</Text>
+              <Icon name={tone.icon} size="xl" color={tone.iconColor} />
             </View>
 
             <View style={styles.statusContent}>
               <Text style={styles.statusLabel}>VERIFICATION STATUS</Text>
 
-              <Text style={styles.statusTitle}>
-                {getStatusTitle()}
-              </Text>
+              <Text style={styles.statusTitle}>{getStatusTitle()}</Text>
 
               <Text style={styles.statusDescription}>
                 {getStatusDescription()}
@@ -155,60 +214,61 @@ export default function BrokerProfileScreen() {
 
           <View style={styles.infoCard}>
             <InfoRow
-              icon="🪪"
+              icon="id-card-outline"
               title="PAN verification"
-              value={
-                verification?.status === "verified"
-                  ? "Completed"
-                  : "Required"
-              }
+              value={isVerified ? "Completed" : "Required"}
             />
 
             <InfoRow
-              icon="🏢"
+              icon="business-outline"
               title="Business details"
-              value={
-                verification?.status === "verified"
-                  ? "Completed"
-                  : "Required"
-              }
+              value={isVerified ? "Completed" : "Required"}
             />
 
             <InfoRow
-              icon="📄"
+              icon="document-text-outline"
               title="RERA / firm information"
               value="Part of KYC review"
             />
 
             <InfoRow
-              icon="📍"
+              icon="location-outline"
               title="Location verification"
               value="Part of KYC review"
             />
 
             <InfoRow
-              icon="🤳"
+              icon="person-outline"
               title="Face verification"
               value="Part of KYC review"
+              last
             />
           </View>
 
-          {verification?.status !== "verified" && (
-            <Pressable
-              style={styles.primaryButton}
-              onPress={() => router.push("/broker-kyc")}
-            >
-              <Text style={styles.primaryButtonText}>
-                {verification?.status === "under_review"
+          {!isVerified && (
+            <Button
+              title={
+                status === "under_review"
                   ? "View verification"
-                  : "Complete KYC verification"}
-              </Text>
-            </Pressable>
+                  : "Complete KYC verification"
+              }
+              variant="primary"
+              size="lg"
+              fullWidth
+              onPress={() => router.push("/broker-kyc")}
+              style={styles.primaryButton}
+            />
           )}
 
-          {verification?.status === "verified" && (
+          {isVerified && (
             <View style={styles.verifiedNotice}>
-              <Text style={styles.verifiedNoticeIcon}>✓</Text>
+              <View style={styles.verifiedNoticeIconCircle}>
+                <Icon
+                  name="checkmark-circle-outline"
+                  size="lg"
+                  color={theme.colors.success.main}
+                />
+              </View>
               <View style={styles.verifiedNoticeContent}>
                 <Text style={styles.verifiedNoticeTitle}>
                   Your account is verified
@@ -240,6 +300,7 @@ export default function BrokerProfileScreen() {
               title="Verification completed"
               completed={Boolean(verification?.verified_at)}
               date={verification?.verified_at ?? null}
+              last
             />
           </View>
         </>
@@ -252,15 +313,17 @@ function InfoRow({
   icon,
   title,
   value,
+  last = false,
 }: {
-  icon: string;
+  icon: IconName;
   title: string;
   value: string;
+  last?: boolean;
 }) {
   return (
-    <View style={styles.infoRow}>
+    <View style={[styles.infoRow, !last && styles.infoRowDivider]}>
       <View style={styles.infoIcon}>
-        <Text>{icon}</Text>
+        <Icon name={icon} size="md" color={theme.colors.primary[600]} />
       </View>
 
       <View style={styles.infoText}>
@@ -275,20 +338,24 @@ function TimelineRow({
   title,
   completed,
   date,
+  last = false,
 }: {
   title: string;
   completed: boolean;
   date: string | null;
+  last?: boolean;
 }) {
   return (
-    <View style={styles.timelineRow}>
+    <View style={[styles.timelineRow, !last && styles.timelineRowSpacing]}>
       <View
         style={[
           styles.timelineDot,
           completed && styles.timelineDotCompleted,
         ]}
       >
-        {completed && <Text style={styles.timelineCheck}>✓</Text>}
+        {completed && (
+          <Icon name="checkmark" size="xs" color={theme.colors.text.inverse} />
+        )}
       </View>
 
       <View style={styles.timelineContent}>
@@ -307,98 +374,77 @@ function TimelineRow({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8F8F5",
+    backgroundColor: theme.colors.background.primary,
+  },
+
+  skeletonContent: {
+    padding: theme.space.xl,
+    paddingTop: theme.space["2xl"],
   },
 
   content: {
-    padding: 20,
-    paddingTop: 30,
-    paddingBottom: 50,
-  },
-
-  loadingContainer: {
-    flex: 1,
-    backgroundColor: "#F8F8F5",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  loadingText: {
-    marginTop: 12,
-    color: "#777",
+    padding: theme.space.xl,
+    paddingTop: theme.space["2xl"],
+    paddingBottom: theme.space["4xl"],
   },
 
   header: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 26,
+    marginBottom: theme.space["2xl"],
   },
 
   backButton: {
     width: 42,
     height: 42,
-    borderRadius: 21,
-    backgroundColor: "#E5EDE7",
+    borderRadius: theme.borderRadius.full,
+    backgroundColor: theme.colors.background.secondary,
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 12,
+    marginRight: theme.space.md,
+    ...theme.shadows.xs,
   },
 
-  backText: {
-    fontSize: 32,
-    color: "#173F35",
-    marginTop: -3,
+  pressed: {
+    opacity: 0.82,
   },
 
   headerTitle: {
-    fontSize: 24,
-    fontWeight: "700",
-    color: "#173F35",
+    fontSize: theme.typography.fontSize["3xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
+    color: theme.colors.primary[800],
   },
 
   headerSubtitle: {
-    fontSize: 13,
-    color: "#777",
-    marginTop: 4,
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.tertiary,
+    marginTop: theme.space.xs,
+    lineHeight:
+      theme.typography.lineHeight.relaxed * theme.typography.fontSize.sm,
+  },
+
+  errorState: {
+    marginBottom: theme.space["2xl"],
   },
 
   statusCard: {
     flexDirection: "row",
-    backgroundColor: "#FFF8E8",
-    borderRadius: 20,
-    padding: 20,
-    marginBottom: 28,
+    borderRadius: theme.borderRadius["2xl"],
+    padding: theme.space.lg,
+    marginBottom: theme.space["3xl"],
     borderWidth: 1,
-    borderColor: "#F0E1B8",
-  },
-
-  verifiedCard: {
-    backgroundColor: "#EAF5ED",
-    borderColor: "#C9E2CF",
-  },
-
-  reviewCard: {
-    backgroundColor: "#EEF4FA",
-    borderColor: "#CFDDEA",
-  },
-
-  rejectedCard: {
-    backgroundColor: "#FFF0EF",
-    borderColor: "#EBCAC7",
   },
 
   statusIconContainer: {
     width: 48,
     height: 48,
-    borderRadius: 16,
-    backgroundColor: "#FFFFFF",
+    borderRadius: theme.borderRadius.xl,
+    backgroundColor: theme.colors.background.secondary,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 14,
-  },
-
-  statusIcon: {
-    fontSize: 23,
+    marginRight: theme.space.md,
   },
 
   statusContent: {
@@ -406,58 +452,61 @@ const styles = StyleSheet.create({
   },
 
   statusLabel: {
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 1.2,
-    color: "#777",
+    ...theme.typography.styles.overline,
+    color: theme.colors.text.tertiary,
   },
 
   statusTitle: {
-    fontSize: 22,
-    fontWeight: "700",
-    color: "#173F35",
-    marginTop: 4,
+    fontSize: theme.typography.fontSize.xl,
+    fontWeight: theme.typography.fontWeight.extrabold,
+    color: theme.colors.text.primary,
+    marginTop: theme.space.xs,
   },
 
   statusDescription: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: "#666",
-    marginTop: 7,
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.secondary,
+    marginTop: theme.space.sm,
+    lineHeight:
+      theme.typography.lineHeight.relaxed * theme.typography.fontSize.sm,
   },
 
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#202A25",
-    marginBottom: 14,
+    fontSize: theme.typography.fontSize.xl,
+    fontWeight: theme.typography.fontWeight.extrabold,
+    color: theme.colors.text.primary,
+    marginBottom: theme.space.md,
   },
 
   infoCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    paddingHorizontal: 16,
+    backgroundColor: theme.colors.background.secondary,
+    borderRadius: theme.borderRadius["2xl"],
+    paddingHorizontal: theme.space.lg,
     borderWidth: 1,
-    borderColor: "#EAECE8",
-    marginBottom: 20,
+    borderColor: theme.colors.border.light,
+    marginBottom: theme.space.lg,
+    ...theme.shadows.xs,
   },
 
   infoRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 15,
+    paddingVertical: theme.space.md,
+  },
+
+  infoRowDivider: {
     borderBottomWidth: 1,
-    borderBottomColor: "#F0F1EE",
+    borderBottomColor: theme.colors.border.light,
   },
 
   infoIcon: {
     width: 42,
     height: 42,
-    borderRadius: 13,
-    backgroundColor: "#EAF1EB",
+    borderRadius: theme.borderRadius.lg,
+    backgroundColor: theme.colors.primary[50],
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 12,
+    marginRight: theme.space.md,
   },
 
   infoText: {
@@ -465,42 +514,39 @@ const styles = StyleSheet.create({
   },
 
   infoTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#25312B",
+    fontSize: theme.typography.fontSize.base,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.text.primary,
   },
 
   infoValue: {
-    fontSize: 12,
-    color: "#777",
-    marginTop: 3,
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.tertiary,
+    marginTop: theme.space.xs,
   },
 
   primaryButton: {
-    backgroundColor: "#173F35",
-    borderRadius: 15,
-    paddingVertical: 16,
-    alignItems: "center",
-    marginBottom: 28,
-  },
-
-  primaryButtonText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "700",
+    marginBottom: theme.space["2xl"],
   },
 
   verifiedNotice: {
     flexDirection: "row",
-    backgroundColor: "#EAF5ED",
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 28,
+    backgroundColor: theme.colors.success.light,
+    borderRadius: theme.borderRadius["2xl"],
+    padding: theme.space.lg,
+    marginBottom: theme.space["3xl"],
+    borderWidth: 1,
+    borderColor: theme.colors.success.light,
   },
 
-  verifiedNoticeIcon: {
-    fontSize: 22,
-    marginRight: 12,
+  verifiedNoticeIconCircle: {
+    width: 42,
+    height: 42,
+    borderRadius: theme.borderRadius.lg,
+    backgroundColor: theme.colors.background.secondary,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: theme.space.md,
   },
 
   verifiedNoticeContent: {
@@ -508,50 +554,50 @@ const styles = StyleSheet.create({
   },
 
   verifiedNoticeTitle: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#173F35",
+    fontSize: theme.typography.fontSize.base,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.success.dark,
   },
 
   verifiedNoticeText: {
-    fontSize: 12,
-    color: "#5F7167",
-    lineHeight: 18,
-    marginTop: 4,
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.secondary,
+    lineHeight:
+      theme.typography.lineHeight.relaxed * theme.typography.fontSize.sm,
+    marginTop: theme.space.xs,
   },
 
   timelineCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    padding: 18,
+    backgroundColor: theme.colors.background.secondary,
+    borderRadius: theme.borderRadius["2xl"],
+    padding: theme.space.lg,
     borderWidth: 1,
-    borderColor: "#EAECE8",
+    borderColor: theme.colors.border.light,
+    ...theme.shadows.xs,
   },
 
   timelineRow: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: 62,
+    minHeight: 56,
+  },
+
+  timelineRowSpacing: {
+    marginBottom: theme.space.md,
   },
 
   timelineDot: {
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "#E7E9E6",
+    backgroundColor: theme.colors.neutral[100],
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 14,
+    marginRight: theme.space.md,
   },
 
   timelineDotCompleted: {
-    backgroundColor: "#173F35",
-  },
-
-  timelineCheck: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "700",
+    backgroundColor: theme.colors.primary[800],
   },
 
   timelineContent: {
@@ -559,47 +605,14 @@ const styles = StyleSheet.create({
   },
 
   timelineTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#25312B",
+    fontSize: theme.typography.fontSize.base,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.text.primary,
   },
 
   timelineDate: {
-    fontSize: 12,
-    color: "#888",
-    marginTop: 3,
-  },
-
-  errorCard: {
-    backgroundColor: "#FFF0EF",
-    borderRadius: 18,
-    padding: 20,
-  },
-
-  errorTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#8A3029",
-  },
-
-  errorText: {
-    color: "#8A3029",
-    fontSize: 13,
-    lineHeight: 19,
-    marginTop: 6,
-  },
-
-  retryButton: {
-    marginTop: 14,
-    alignSelf: "flex-start",
-    backgroundColor: "#173F35",
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 10,
-  },
-
-  retryText: {
-    color: "#FFFFFF",
-    fontWeight: "600",
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.tertiary,
+    marginTop: theme.space.xs,
   },
 });

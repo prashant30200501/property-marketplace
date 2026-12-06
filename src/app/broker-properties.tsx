@@ -1,15 +1,25 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Pressable,
-    RefreshControl,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  Alert,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
+
+import { theme } from "../constants/theme";
+import {
+  Badge,
+  type BadgeVariant,
+  EmptyState,
+  Icon,
+  PropertyCardSkeleton,
+  SectionHeader,
+  type IconName,
+} from "../components/ui";
 import { getMyProperties } from "../services/api";
 
 type Property = {
@@ -24,6 +34,22 @@ type Property = {
   created_at: string;
 };
 
+const PROPERTY_TYPE_ICONS: Record<string, IconName> = {
+  land: "grid-outline",
+  commercial: "business-outline",
+};
+
+const getStatusBadgeVariant = (status: string): BadgeVariant => {
+  switch (status.toLowerCase()) {
+    case "available":
+      return "status-available";
+    case "sold":
+      return "status-sold";
+    default:
+      return "outline";
+  }
+};
+
 export default function BrokerPropertiesScreen() {
   const router = useRouter();
 
@@ -31,7 +57,7 @@ export default function BrokerPropertiesScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  const loadProperties = async () => {
+  const loadProperties = useCallback(async () => {
     try {
       const data = await getMyProperties();
       setProperties(data);
@@ -40,23 +66,23 @@ export default function BrokerPropertiesScreen() {
 
       Alert.alert(
         "Unable to load properties",
-        "We couldn't fetch your properties. Please try again."
+        "We couldn't fetch your properties. Please try again.",
       );
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
-      loadProperties();
-    }, [])
+      void loadProperties();
+    }, [loadProperties]),
   );
 
   const handleRefresh = () => {
     setRefreshing(true);
-    loadProperties();
+    void loadProperties();
   };
 
   const formatPrice = (price: string | number) => {
@@ -83,19 +109,6 @@ export default function BrokerPropertiesScreen() {
     });
   };
 
-  const getStatusStyle = (status: string) => {
-    switch (status.toLowerCase()) {
-      case "available":
-        return styles.statusAvailable;
-
-      case "sold":
-        return styles.statusSold;
-
-      default:
-        return styles.statusOther;
-    }
-  };
-
   return (
     <ScrollView
       style={styles.container}
@@ -105,77 +118,71 @@ export default function BrokerPropertiesScreen() {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={handleRefresh}
+          colors={[theme.colors.primary[800]]}
+          progressViewOffset={theme.space.md}
         />
       }
     >
-      {/* Header */}
       <View style={styles.header}>
-        <View style={styles.headerTextContainer}>
+        <Pressable
+          onPress={() => router.back()}
+          style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+          hitSlop={8}
+        >
+          <Icon
+            name="arrow-back-outline"
+            size="md"
+            color={theme.colors.primary[600]}
+          />
+        </Pressable>
+
+        <View style={styles.headerText}>
           <Text style={styles.eyebrow}>NESTORA</Text>
           <Text style={styles.title}>My Properties</Text>
           <Text style={styles.subtitle}>
             Manage the properties you have listed.
           </Text>
         </View>
-
-        <Pressable
-          style={styles.backButton}
-          onPress={() => router.back()}
-        >
-          <Text style={styles.backButtonText}>Back</Text>
-        </Pressable>
       </View>
 
-      {/* Summary */}
       <View style={styles.summaryCard}>
         <View style={styles.summaryIconContainer}>
-          <Text style={styles.summaryIcon}>🏘️</Text>
+          <Icon name="home-outline" size="xl" color={theme.colors.accent[300]} />
         </View>
 
-        <View style={styles.summaryText}>
+        <View style={styles.summaryContent}>
           <Text style={styles.summaryNumber}>{properties.length}</Text>
           <Text style={styles.summaryLabel}>
-            {properties.length === 1 ? "Listed property" : "Listed properties"}
+            {properties.length === 1
+              ? "Listed property"
+              : "Listed properties"}
           </Text>
         </View>
       </View>
 
-      {/* Loading */}
       {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#173F35" />
-          <Text style={styles.loadingText}>
-            Loading your properties...
-          </Text>
+        <View style={styles.loadingList}>
+          <PropertyCardSkeleton variant="horizontal" />
+          <PropertyCardSkeleton variant="horizontal" />
+          <Text style={styles.loadingText}>Loading your properties...</Text>
         </View>
       ) : properties.length === 0 ? (
-        /* Empty state */
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyIcon}>🏠</Text>
-          <Text style={styles.emptyTitle}>No properties yet</Text>
-          <Text style={styles.emptySubtitle}>
-            Properties you list on Nestora will appear here.
-          </Text>
-
-          <Pressable
-            style={styles.addButton}
-            onPress={() => router.push("/add-property")}
-          >
-            <Text style={styles.addButtonText}>+ Add Property</Text>
-          </Pressable>
-        </View>
+        <EmptyState
+          icon="home-outline"
+          title="No properties yet"
+          message="Properties you list on Nestora will appear here."
+          actionLabel="Add Property"
+          onAction={() => router.push("/add-property")}
+          style={{ marginTop: theme.space.xl }}
+        />
       ) : (
-        /* Property list */
         <View>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Your listings</Text>
-
-            <Pressable
-              onPress={() => router.push("/add-property")}
-            >
-              <Text style={styles.addText}>+ Add</Text>
-            </Pressable>
-          </View>
+          <SectionHeader
+            title="Your listings"
+            actionLabel="Add"
+            onAction={() => router.push("/add-property")}
+            style={{ marginBottom: theme.space.md }}
+          />
 
           {properties.map((property) => (
             <Pressable
@@ -184,70 +191,57 @@ export default function BrokerPropertiesScreen() {
                 styles.propertyCard,
                 pressed && styles.cardPressed,
               ]}
-             onPress={() =>
-  router.push({
-    pathname: "/edit-property",
-    params: {
-      propertyId: property.id,
-    },
-  })
-}
+              onPress={() =>
+                router.push({
+                  pathname: "/edit-property",
+                  params: { propertyId: property.id },
+                })
+              }
             >
-              {/* Property icon */}
-              <View style={styles.propertyIconContainer}>
-                <Text style={styles.propertyIcon}>
-                  {property.property_type.toLowerCase() === "land"
-                    ? "🌳"
-                    : property.property_type.toLowerCase() === "commercial"
-                    ? "🏢"
-                    : "🏠"}
-                </Text>
-              </View>
+              <View style={styles.cardTop}>
+                <View style={styles.typeIcon}>
+                  <Icon
+                    name={
+                      PROPERTY_TYPE_ICONS[property.property_type.toLowerCase()] ??
+                      "home-outline"
+                    }
+                    size="lg"
+                    color={theme.colors.primary[600]}
+                  />
+                </View>
 
-              {/* Property information */}
-              <View style={styles.propertyInfo}>
-                <Text
-                  style={styles.propertyTitle}
-                  numberOfLines={2}
-                >
-                  {property.title}
-                </Text>
-
-                <Text style={styles.propertyType}>
-                  {property.property_type}
-                </Text>
-
-                <Text style={styles.propertyPrice}>
-                  {formatPrice(property.price)}
-                </Text>
-
-                <Text
-                  style={styles.propertyAddress}
-                  numberOfLines={1}
-                >
-                  {property.address} · {property.pincode}
-                </Text>
-
-                <View style={styles.propertyFooter}>
-                  <View
-                    style={[
-                      styles.statusBadge,
-                      getStatusStyle(property.status),
-                    ]}
-                  >
-                    <Text style={styles.statusText}>
-                      {property.status}
-                    </Text>
-                  </View>
-
-                  <Text style={styles.dateText}>
-                    Listed {formatDate(property.created_at)}
+                <View style={styles.cardInfo}>
+                  <Text style={styles.propertyTitle} numberOfLines={2}>
+                    {property.title}
+                  </Text>
+                  <Text style={styles.propertyType}>
+                    {property.property_type}
+                  </Text>
+                  <Text style={styles.propertyPrice}>
+                    {formatPrice(property.price)}
+                  </Text>
+                  <Text style={styles.propertyAddress} numberOfLines={1}>
+                    {property.address} · {property.pincode}
                   </Text>
                 </View>
               </View>
 
-              {/* Arrow */}
-              <Text style={styles.arrow}>›</Text>
+              <View style={styles.cardFooter}>
+                <Badge variant={getStatusBadgeVariant(property.status)} size="sm">
+                  {property.status.charAt(0).toUpperCase() +
+                    property.status.slice(1)}
+                </Badge>
+
+                <Text style={styles.listedDate}>
+                  Listed {formatDate(property.created_at)}
+                </Text>
+
+                <Icon
+                  name="chevron-forward-outline"
+                  size="md"
+                  color={theme.colors.text.quaternary}
+                />
+              </View>
             </Pressable>
           ))}
         </View>
@@ -263,286 +257,190 @@ export default function BrokerPropertiesScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8F8F5",
+    backgroundColor: theme.colors.background.primary,
   },
 
   content: {
-    padding: 20,
-    paddingTop: 30,
-    paddingBottom: 40,
+    padding: theme.space.xl,
+    paddingTop: theme.space["2xl"],
+    paddingBottom: theme.space["4xl"],
   },
 
   header: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "flex-start",
-    marginBottom: 24,
-  },
-
-  headerTextContainer: {
-    flex: 1,
-    paddingRight: 12,
-  },
-
-  eyebrow: {
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 1.8,
-    color: "#47765E",
-    marginBottom: 6,
-  },
-
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: "#173F35",
-  },
-
-  subtitle: {
-    fontSize: 13,
-    color: "#777",
-    marginTop: 6,
-    lineHeight: 19,
+    marginBottom: theme.space["2xl"],
   },
 
   backButton: {
-    backgroundColor: "#E5EDE7",
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 10,
+    width: 42,
+    height: 42,
+    borderRadius: theme.borderRadius.full,
+    backgroundColor: theme.colors.background.secondary,
     borderWidth: 1,
-    borderColor: "#D5E2DA",
+    borderColor: theme.colors.border.light,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: theme.space.md,
+    ...theme.shadows.xs,
   },
 
-  backButtonText: {
-    color: "#173F35",
-    fontSize: 13,
-    fontWeight: "700",
+  pressed: {
+    opacity: 0.82,
+  },
+
+  headerText: {
+    flex: 1,
+  },
+
+  eyebrow: {
+    ...theme.typography.styles.overline,
+    color: theme.colors.accent[600],
+  },
+
+  title: {
+    fontSize: theme.typography.fontSize["3xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
+    color: theme.colors.primary[800],
+    marginTop: theme.space.xs,
+  },
+
+  subtitle: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.tertiary,
+    marginTop: theme.space.xs,
+    lineHeight:
+      theme.typography.lineHeight.relaxed * theme.typography.fontSize.sm,
   },
 
   summaryCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#173F35",
-    borderRadius: 18,
-    padding: 20,
-    marginBottom: 28,
+    backgroundColor: theme.colors.background.inverse,
+    borderRadius: theme.borderRadius["3xl"],
+    padding: theme.space.lg,
+    marginBottom: theme.space["2xl"],
+    ...theme.shadows.md,
   },
 
   summaryIconContainer: {
     width: 50,
     height: 50,
-    borderRadius: 14,
-    backgroundColor: "#315A4C",
+    borderRadius: theme.borderRadius.xl,
+    backgroundColor: theme.colors.primary[700],
     alignItems: "center",
     justifyContent: "center",
+    marginRight: theme.space.md,
   },
 
-  summaryIcon: {
-    fontSize: 24,
-  },
-
-  summaryText: {
-    marginLeft: 16,
+  summaryContent: {
+    flex: 1,
   },
 
   summaryNumber: {
-    color: "#FFFFFF",
-    fontSize: 27,
-    fontWeight: "800",
+    color: theme.colors.accent[300],
+    fontSize: theme.typography.fontSize["3xl"],
+    fontWeight: theme.typography.fontWeight.extrabold,
   },
 
   summaryLabel: {
-    color: "#D5E2DA",
-    fontSize: 12,
-    marginTop: 2,
+    color: theme.colors.primary[200],
+    fontSize: theme.typography.fontSize.sm,
+    marginTop: theme.space.xs,
   },
 
-  sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 14,
+  loadingList: {
+    gap: theme.space.md,
   },
 
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#202A25",
-  },
-
-  addText: {
-    color: "#47765E",
-    fontSize: 13,
-    fontWeight: "700",
+  loadingText: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.tertiary,
+    textAlign: "center",
+    marginTop: theme.space.sm,
   },
 
   propertyCard: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    padding: 16,
-    marginBottom: 12,
+    backgroundColor: theme.colors.background.secondary,
+    borderRadius: theme.borderRadius["2xl"],
     borderWidth: 1,
-    borderColor: "#EAECE8",
+    borderColor: theme.colors.border.light,
+    padding: theme.space.lg,
+    marginBottom: theme.space.lg,
+    ...theme.shadows.xs,
   },
 
   cardPressed: {
     opacity: 0.82,
   },
 
-  propertyIconContainer: {
-    width: 52,
-    height: 52,
-    borderRadius: 14,
-    backgroundColor: "#EAF1EB",
+  cardTop: {
+    flexDirection: "row",
+    marginBottom: theme.space.md,
+  },
+
+  typeIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: theme.borderRadius.lg,
+    backgroundColor: theme.colors.primary[100],
     alignItems: "center",
     justifyContent: "center",
+    marginRight: theme.space.md,
   },
 
-  propertyIcon: {
-    fontSize: 25,
-  },
-
-  propertyInfo: {
+  cardInfo: {
     flex: 1,
-    marginLeft: 14,
-    paddingRight: 8,
   },
 
   propertyTitle: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#263B30",
-    lineHeight: 20,
+    fontSize: theme.typography.fontSize.base,
+    fontWeight: theme.typography.fontWeight.extrabold,
+    color: theme.colors.text.primary,
+    lineHeight:
+      theme.typography.lineHeight.relaxed * theme.typography.fontSize.base,
   },
 
   propertyType: {
-    fontSize: 11,
-    color: "#47765E",
-    fontWeight: "700",
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.primary[600],
     textTransform: "capitalize",
-    marginTop: 4,
+    marginTop: theme.space.xs,
   },
 
   propertyPrice: {
-    fontSize: 17,
-    fontWeight: "800",
-    color: "#173F35",
-    marginTop: 5,
+    fontSize: theme.typography.fontSize.xl,
+    fontWeight: theme.typography.fontWeight.extrabold,
+    color: theme.colors.primary[800],
+    marginTop: theme.space.xs,
   },
 
   propertyAddress: {
-    fontSize: 12,
-    color: "#777",
-    marginTop: 4,
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.tertiary,
+    marginTop: theme.space.xs,
   },
 
-  propertyFooter: {
+  cardFooter: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 10,
+    paddingTop: theme.space.md,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border.light,
   },
 
-  statusBadge: {
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 8,
-  },
-
-  statusAvailable: {
-    backgroundColor: "#E5F2E8",
-  },
-
-  statusSold: {
-    backgroundColor: "#F5E5E5",
-  },
-
-  statusOther: {
-    backgroundColor: "#ECEDEA",
-  },
-
-  statusText: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: "#315A4C",
-    textTransform: "capitalize",
-  },
-
-  dateText: {
-    fontSize: 10,
-    color: "#999",
-    marginLeft: 9,
-  },
-
-  arrow: {
-    fontSize: 28,
-    color: "#789084",
-    marginTop: 10,
-  },
-
-  loadingContainer: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    padding: 35,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "#EAECE8",
-  },
-
-  loadingText: {
-    fontSize: 13,
-    color: "#777",
-    marginTop: 12,
-  },
-
-  emptyState: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    padding: 30,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "#EAECE8",
-  },
-
-  emptyIcon: {
-    fontSize: 40,
-    marginBottom: 12,
-  },
-
-  emptyTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: "#263B30",
-  },
-
-  emptySubtitle: {
-    fontSize: 13,
-    color: "#777",
-    textAlign: "center",
-    lineHeight: 20,
-    marginTop: 8,
-  },
-
-  addButton: {
-    backgroundColor: "#D4A017",
-    borderRadius: 12,
-    paddingVertical: 13,
-    paddingHorizontal: 22,
-    marginTop: 18,
-  },
-
-  addButtonText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "800",
+  listedDate: {
+    flex: 1,
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.text.quaternary,
+    marginLeft: theme.space.sm,
   },
 
   footer: {
     textAlign: "center",
-    color: "#8A918B",
-    fontSize: 12,
-    marginTop: 28,
+    color: theme.colors.text.quaternary,
+    fontSize: theme.typography.fontSize.xs,
+    marginTop: theme.space["3xl"],
   },
 });
