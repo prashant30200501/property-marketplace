@@ -148,7 +148,7 @@ export default function AddPropertyScreen() {
             <Text style={styles.back}>‹ Back</Text>
           </Pressable>
 
-          <Text style={styles.eyebrow}>BROKER</Text>
+          <Text style={styles.eyebrow}>List a property</Text>
           <Text style={styles.title}>Add Property</Text>
           <Text style={styles.subtitle}>
             List a new property on Nestora.
@@ -163,7 +163,7 @@ export default function AddPropertyScreen() {
               size="lg"
               fullWidth
               onPress={pickPhotos}
-              leftIcon={<Icon name="folder-outline" size="sm" color={theme.colors.accent[600]} />}
+              leftIcon={<Icon name="folder-outline" size="sm" color={theme.colors.primary[600]} />}
             />
             <Button
               title="Take Property Photo"
@@ -171,7 +171,7 @@ export default function AddPropertyScreen() {
               size="lg"
               fullWidth
               onPress={takePhoto}
-              leftIcon={<Icon name="camera-outline" size="sm" color={theme.colors.accent[600]} />}
+              leftIcon={<Icon name="camera-outline" size="sm" color={theme.colors.primary[600]} />}
             />
           </View>
 
@@ -197,7 +197,7 @@ export default function AddPropertyScreen() {
             {photos.length}/10 photos selected
           </Text>
 
-          <Card variant="outlined" style={styles.card}>
+          <Card style={styles.card}>
             <Input
               label="Property Title"
               placeholder="e.g. 3 BHK Apartment in Jaipur"
@@ -308,10 +308,11 @@ const styles = StyleSheet.create({
     marginBottom: theme.space["2xl"],
   },
   eyebrow: {
-    color: theme.colors.accent[600],
+    color: theme.colors.text.tertiary,
     fontSize: theme.typography.fontSize.xs,
-    fontWeight: theme.typography.fontWeight.extrabold,
-    letterSpacing: 1.5,
+    fontWeight: theme.typography.fontWeight.bold,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
   },
   title: {
     color: theme.colors.primary[800],
@@ -327,6 +328,8 @@ const styles = StyleSheet.create({
   },
   card: {
     padding: theme.space.xl,
+    borderColor: theme.colors.border.light,
+    ...theme.shadows.sm,
   },
   label: {
     color: theme.colors.text.primary,

@@ -2,8 +2,7 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { theme } from '../../constants/theme';
 import { Badge } from './Badge';
-import { Card } from './Card';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 
 export type PropertyCardVariant = 'horizontal' | 'vertical' | 'compact';
 export type PropertyCardSize = 'small' | 'medium' | 'large';
@@ -29,7 +28,7 @@ export interface PropertyData {
   details?: string;
 }
 
-const propertyTypeIcons: Record<string, import('./Icon').IconName> = {
+const propertyTypeIcons: Record<string, IconName> = {
   residential: 'home-outline',
   commercial: 'business-outline',
   land: 'construct-outline',
@@ -55,6 +54,8 @@ interface PropertyCardProps {
   style?: any;
 }
 
+/* A photo always carries a cover; when it is missing we fall back to a soft
+   tinted panel with the property-type glyph so the card silhouette holds. */
 function CoverImage({
   property,
   variant,
@@ -63,10 +64,10 @@ function CoverImage({
   variant: PropertyCardVariant;
 }) {
   const { coverPhotoUrl } = property;
-  const dims: Record<PropertyCardVariant, { width: any; height: number; radius: number }> = {
-    horizontal: { width: 124, height: 96, radius: theme.borderRadius.xl },
-    vertical: { width: '100%', height: 190, radius: 0 },
-    compact: { width: 80, height: 80, radius: theme.borderRadius.lg },
+  const dims: Record<PropertyCardVariant, { width: any; height: number }> = {
+    horizontal: { width: 116, height: 108 },
+    vertical: { width: '100%', height: 210 },
+    compact: { width: 84, height: 84 },
   };
   const d = dims[variant];
 
@@ -74,10 +75,7 @@ function CoverImage({
     return (
       <Image
         source={{ uri: coverPhotoUrl }}
-        style={[
-          styles.cover,
-          { width: d.width, height: d.height, borderRadius: d.radius },
-        ]}
+        style={[styles.cover, { width: d.width, height: d.height }]}
         contentFit="cover"
         transition={150}
       />
@@ -90,11 +88,20 @@ function CoverImage({
       style={[
         styles.cover,
         styles.coverPlaceholder,
-        { width: d.width, height: d.height, borderRadius: d.radius },
+        { width: d.width, height: d.height },
       ]}
       accessibilityLabel="No photo available"
     >
       <Icon name={iconName} size="2xl" color={theme.colors.primary[300]} />
+    </View>
+  );
+}
+
+/* Semi-opaque tag that reads clearly over any photo. */
+function PhotoPill({ children }: { children: React.ReactNode }) {
+  return (
+    <View style={styles.photoPill}>
+      {children}
     </View>
   );
 }
@@ -146,80 +153,104 @@ export function PropertyCard({
       <Icon
         name={saved ? 'heart' : 'heart-outline'}
         size="sm"
-        color={saved ? theme.colors.error.main : theme.colors.text.secondary}
+        color={saved ? theme.colors.error.main : theme.colors.text.inverse}
       />
     </Pressable>
   ) : null;
 
-  const listingBadge = (
-    <Badge variant="outline" size="sm">{listingType}</Badge>
+  const verifiedTag = verified ? (
+    <PhotoPill>
+      <View style={styles.verifiedInner}>
+        <Icon name="checkmark-circle-outline" size="xs" color={theme.colors.text.inverse} />
+        <Text style={styles.verifiedText}>Verified</Text>
+      </View>
+    </PhotoPill>
+  ) : null;
+
+  const listingPill = (
+    <PhotoPill>
+      <Text style={styles.pillLabel}>{listingType}</Text>
+    </PhotoPill>
   );
 
+  /* Shared body pieces reused by the variants. */
+  const titleEl = (
+    <Text style={styles.title} numberOfLines={2}>
+      {title}
+    </Text>
+  );
+  const locationRow = (
+    <View style={styles.locationRow}>
+      <Icon name="pin-outline" size="xs" color={theme.colors.text.tertiary} />
+      <Text style={styles.location} numberOfLines={1}>
+        {location}
+      </Text>
+    </View>
+  );
+  const statusBadge = <Badge variant={statusVariant} size="sm" dot />;
+
   return (
-    <Card
-      variant="default"
-      padding="none"
+    <Pressable
       onPress={handlePress}
-      style={[
+      accessibilityRole="button"
+      style={({ pressed }) => [
         styles.card,
         variant === 'horizontal' && styles.cardRow,
         variant === 'compact' && styles.cardRow,
+        pressed && styles.pressed,
         style,
       ]}
     >
       {variant === 'horizontal' ? (
         <View style={styles.rowContent}>
           <View style={styles.imageBlock}>
-            <CoverImage property={property} variant="horizontal" />
+            <View style={styles.roundedImage}>
+              <CoverImage property={property} variant="horizontal" />
+            </View>
             <View style={styles.imageTopRow}>
-              {listingBadge}
+              {listingPill}
               {saveButton}
             </View>
-            {verified ? (
-              <View style={styles.verifiedTag}>
-                <Icon name="checkmark-circle-outline" size="xs" color={theme.colors.primary[600]} />
-                <Text style={styles.verifiedText}>Verified</Text>
-              </View>
-            ) : null}
           </View>
 
           <View style={styles.rowInfo}>
-            <View style={styles.infoHeader}>
-              <View style={styles.priceRow}>
-                <Text style={styles.price}>{price}</Text>
-              </View>
-              <Badge variant={statusVariant} size="sm" dot />
+            <View style={styles.infoTop}>
+              <Text style={styles.price} numberOfLines={1}>
+                {price}
+              </Text>
+              <Text style={styles.typeTag}>
+                {typeLabel}
+              </Text>
             </View>
-            <Text style={styles.title} numberOfLines={2}>{title}</Text>
-            <View style={styles.locationRow}>
-              <Icon name="pin-outline" size="xs" color={theme.colors.text.tertiary} />
-              <Text style={styles.location} numberOfLines={1}>{location}</Text>
+            {titleEl}
+            {locationRow}
+            <View style={styles.hairline} />
+            <View style={styles.footerRow}>
+              {statusBadge}
+              <Text style={styles.footerMeta}>
+                {listingType} · {typeLabel}
+              </Text>
             </View>
-            <View style={styles.metaRow}>
-              <Icon name={typeIcon} size="xs" color={theme.colors.primary[500]} />
-              {typeLabel ? <Text style={styles.metaText}>{typeLabel}</Text> : null}
-              <Text style={styles.metaDot}>·</Text>
-              <Text style={styles.metaText}>{listingType}</Text>
-            </View>
-            {details ? (
-              <Text style={styles.details} numberOfLines={2}>{details}</Text>
-            ) : null}
           </View>
         </View>
       ) : variant === 'compact' ? (
         <View style={styles.rowContent}>
-          <View style={styles.imageBlock}>
+          <View style={styles.roundedCompact}>
             <CoverImage property={property} variant="compact" />
           </View>
           <View style={styles.compactInfo}>
-            <Text style={styles.compactTitle} numberOfLines={1}>{title}</Text>
+            <Text style={styles.compactTitle} numberOfLines={1}>
+              {title}
+            </Text>
             <View style={styles.locationRow}>
               <Icon name="pin-outline" size="xs" color={theme.colors.text.tertiary} />
-              <Text style={styles.compactLocation} numberOfLines={1}>{location}</Text>
+              <Text style={styles.compactLocation} numberOfLines={1}>
+                {location}
+              </Text>
             </View>
             <View style={styles.compactFooter}>
               <Text style={styles.compactPrice}>{price}</Text>
-              <Badge variant={statusVariant} size="sm" dot />
+              {statusBadge}
             </View>
           </View>
         </View>
@@ -228,56 +259,73 @@ export function PropertyCard({
           <View style={styles.imageBlock}>
             <CoverImage property={property} variant="vertical" />
             <View style={styles.imageTopRow}>
-              {listingBadge}
+              {listingPill}
               {saveButton}
             </View>
-            {verified ? (
-              <View style={styles.verifiedTag}>
-                <Icon name="checkmark-circle-outline" size="xs" color={theme.colors.primary[600]} />
-                <Text style={styles.verifiedText}>Verified</Text>
-              </View>
-            ) : null}
+            <View style={styles.imageBottomRow}>
+              {verifiedTag}
+            </View>
+            <View style={styles.priceChip}>
+              <Text style={styles.priceOnPhoto}>{price}</Text>
+            </View>
           </View>
+
           <View style={styles.verticalInfo}>
-            <View style={styles.infoHeader}>
-              <Text style={styles.price}>{price}</Text>
-              <Badge variant={statusVariant} size="sm" dot />
-            </View>
-            <Text style={styles.title} numberOfLines={2}>{title}</Text>
-            <View style={styles.locationRow}>
-              <Icon name="pin-outline" size="xs" color={theme.colors.text.tertiary} />
-              <Text style={styles.location} numberOfLines={1}>{location}</Text>
-            </View>
-            <View style={styles.metaRow}>
-              <Icon name={typeIcon} size="xs" color={theme.colors.primary[500]} />
-              {typeLabel ? <Text style={styles.metaText}>{typeLabel}</Text> : null}
-              <Text style={styles.metaDot}>·</Text>
-              <Text style={styles.metaText}>{listingType}</Text>
+            {titleEl}
+            {locationRow}
+            <View style={styles.hairline} />
+            <View style={styles.footerRow}>
+              {statusBadge}
+              <View style={styles.metaRow}>
+                <Icon name={typeIcon} size="xs" color={theme.colors.primary[500]} />
+                <Text style={styles.metaText}>
+                  {typeLabel} · {listingType}
+                </Text>
+              </View>
             </View>
             {details ? (
-              <Text style={styles.details} numberOfLines={2}>{details}</Text>
+              <Text style={styles.details} numberOfLines={2}>
+                {details}
+              </Text>
             ) : null}
           </View>
         </View>
       )}
-    </Card>
+    </Pressable>
   );
 }
+
+const chipBg = 'rgba(17, 10, 46, 0.82)';
+const pillBg = 'rgba(17, 10, 46, 0.55)';
 
 const styles = StyleSheet.create({
   card: {
     overflow: 'hidden',
-    marginBottom: theme.space.lg,
-    borderRadius: theme.borderRadius['2xl'],
+    borderRadius: theme.borderRadius['3xl'],
+    backgroundColor: theme.colors.background.secondary,
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
+    ...theme.shadows.sm,
   },
   cardRow: {
     marginBottom: 0,
+  },
+  pressed: {
+    opacity: 0.94,
   },
   rowContent: {
     flexDirection: 'row',
   },
   imageBlock: {
     position: 'relative',
+  },
+  roundedImage: {
+    borderRadius: theme.borderRadius['2xl'],
+    overflow: 'hidden',
+  },
+  roundedCompact: {
+    borderRadius: theme.borderRadius['2xl'],
+    overflow: 'hidden',
   },
   cover: {
     backgroundColor: theme.colors.primary[50],
@@ -295,32 +343,62 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  verifiedTag: {
+  imageBottomRow: {
     position: 'absolute',
     bottom: theme.space.md,
     left: theme.space.md,
+    right: theme.space.md,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+  },
+  priceChip: {
+    position: 'absolute',
+    bottom: theme.space.md,
+    right: theme.space.md,
+    backgroundColor: chipBg,
+    borderRadius: theme.borderRadius.pill,
+    paddingHorizontal: theme.space.lg,
+    paddingVertical: theme.space.sm,
+  },
+  priceOnPhoto: {
+    color: theme.colors.text.inverse,
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: theme.typography.fontWeight.extrabold,
+    letterSpacing: -0.3,
+  },
+  photoPill: {
+    backgroundColor: pillBg,
+    borderRadius: theme.borderRadius.pill,
+    overflow: 'hidden',
+  },
+  pillLabel: {
+    color: theme.colors.text.inverse,
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
+    paddingVertical: theme.space.xs,
+    paddingHorizontal: theme.space.sm,
+    letterSpacing: 0.3,
+  },
+  verifiedInner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.space.xs,
-    backgroundColor: theme.colors.background.secondary,
     paddingHorizontal: theme.space.sm,
     paddingVertical: theme.space.xs,
-    borderRadius: theme.borderRadius.pill,
-    ...theme.shadows.xs,
   },
   verifiedText: {
+    color: theme.colors.text.inverse,
     fontSize: theme.typography.fontSize.xs,
     fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.primary[600],
   },
   saveButton: {
-    width: 34,
-    height: 34,
+    width: 36,
+    height: 36,
     borderRadius: theme.borderRadius.full,
-    backgroundColor: theme.colors.background.secondary,
+    backgroundColor: 'rgba(255,255,255,0.92)',
     alignItems: 'center',
     justifyContent: 'center',
-    ...theme.shadows.sm,
   },
   saveButtonActive: {
     backgroundColor: theme.colors.error.light,
@@ -331,29 +409,32 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: theme.space.sm,
   },
-  infoHeader: {
+  infoTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: theme.space.md,
   },
-  priceRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: theme.space.xs,
-    flex: 1,
-    minWidth: 0,
-  },
   price: {
-    fontSize: theme.typography.fontSize['2xl'],
+    fontSize: theme.typography.fontSize.xl,
     fontWeight: theme.typography.fontWeight.extrabold,
-    color: theme.colors.primary[800],
-    letterSpacing: -0.5,
+    color: theme.colors.primary[900],
+    letterSpacing: -0.4,
+    flex: 1,
+  },
+  typeTag: {
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.text.tertiary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    marginTop: 3,
   },
   title: {
     fontSize: theme.typography.fontSize.lg,
     fontWeight: theme.typography.fontWeight.bold,
     color: theme.colors.text.primary,
+    letterSpacing: -0.2,
   },
   locationRow: {
     flexDirection: 'row',
@@ -365,6 +446,24 @@ const styles = StyleSheet.create({
     color: theme.colors.text.tertiary,
     flex: 1,
   },
+  hairline: {
+    height: 1,
+    backgroundColor: theme.colors.border.light,
+    marginTop: theme.space.xs,
+  },
+  footerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: theme.space.md,
+  },
+  footerMeta: {
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.text.tertiary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -372,20 +471,19 @@ const styles = StyleSheet.create({
   },
   metaText: {
     fontSize: theme.typography.fontSize.sm,
-    fontWeight: theme.typography.fontWeight.bold,
+    fontWeight: theme.typography.fontWeight.semibold,
     color: theme.colors.text.secondary,
-  },
-  metaDot: {
-    color: theme.colors.text.quaternary,
   },
   details: {
     fontSize: theme.typography.fontSize.sm,
     color: theme.colors.text.tertiary,
     lineHeight: theme.typography.lineHeight.relaxed * theme.typography.fontSize.sm,
+    marginTop: theme.space.sm,
   },
   verticalInfo: {
     padding: theme.space.lg,
-    gap: theme.space.sm,
+    paddingTop: theme.space.md,
+    gap: theme.space.xs,
   },
   compactInfo: {
     flex: 1,
@@ -411,7 +509,8 @@ const styles = StyleSheet.create({
   compactPrice: {
     fontSize: theme.typography.fontSize.lg,
     fontWeight: theme.typography.fontWeight.extrabold,
-    color: theme.colors.primary[800],
+    color: theme.colors.primary[900],
+    letterSpacing: -0.3,
   },
 });
 

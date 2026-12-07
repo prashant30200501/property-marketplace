@@ -172,6 +172,7 @@ export default function BrokerProfileScreen() {
         </Pressable>
 
         <View>
+          <Text style={styles.eyebrow}>Your account</Text>
           <Text style={styles.headerTitle}>Broker Profile</Text>
           <Text style={styles.headerSubtitle}>
             Manage your business verification
@@ -415,6 +416,15 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize["3xl"],
     fontWeight: theme.typography.fontWeight.extrabold,
     color: theme.colors.primary[800],
+    letterSpacing: -0.5,
+  },
+
+  eyebrow: {
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    color: theme.colors.text.tertiary,
   },
 
   headerSubtitle: {
@@ -431,7 +441,7 @@ const styles = StyleSheet.create({
 
   statusCard: {
     flexDirection: "row",
-    borderRadius: theme.borderRadius["2xl"],
+    borderRadius: theme.borderRadius["3xl"],
     padding: theme.space.lg,
     marginBottom: theme.space["3xl"],
     borderWidth: 1,
@@ -480,12 +490,12 @@ const styles = StyleSheet.create({
 
   infoCard: {
     backgroundColor: theme.colors.background.secondary,
-    borderRadius: theme.borderRadius["2xl"],
+    borderRadius: theme.borderRadius["3xl"],
     paddingHorizontal: theme.space.lg,
     borderWidth: 1,
     borderColor: theme.colors.border.light,
     marginBottom: theme.space.lg,
-    ...theme.shadows.xs,
+    ...theme.shadows.sm,
   },
 
   infoRow: {
@@ -532,7 +542,7 @@ const styles = StyleSheet.create({
   verifiedNotice: {
     flexDirection: "row",
     backgroundColor: theme.colors.success.light,
-    borderRadius: theme.borderRadius["2xl"],
+    borderRadius: theme.borderRadius["3xl"],
     padding: theme.space.lg,
     marginBottom: theme.space["3xl"],
     borderWidth: 1,
@@ -569,11 +579,11 @@ const styles = StyleSheet.create({
 
   timelineCard: {
     backgroundColor: theme.colors.background.secondary,
-    borderRadius: theme.borderRadius["2xl"],
+    borderRadius: theme.borderRadius["3xl"],
     padding: theme.space.lg,
     borderWidth: 1,
     borderColor: theme.colors.border.light,
-    ...theme.shadows.xs,
+    ...theme.shadows.sm,
   },
 
   timelineRow: {

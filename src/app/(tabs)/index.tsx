@@ -375,7 +375,7 @@ export default function LoginScreen() {
                 : otpSent
                 ? "Verify OTP"
                 : "Send OTP"}
-              variant="accent"
+              variant="primary"
               size="lg"
               fullWidth
               onPress={handleLogin}
@@ -446,16 +446,16 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderWidth: 3,
-    borderColor: theme.colors.accent[600],
+    borderColor: theme.colors.primary[800],
     borderRadius: theme.borderRadius["3xl"],
     alignItems: "center",
     justifyContent: "center",
     marginBottom: theme.space.md,
     position: "relative",
-    backgroundColor: theme.colors.accent[50],
+    backgroundColor: theme.colors.primary[50],
   },
   brandMarkText: {
-    color: theme.colors.accent[600],
+    color: theme.colors.primary[800],
     fontSize: theme.typography.fontSize["4xl"],
     fontWeight: theme.typography.fontWeight.extrabold,
     lineHeight: 44,
@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     width: 8,
     height: 8,
-    backgroundColor: theme.colors.accent[600],
+    backgroundColor: theme.colors.primary[800],
     borderRadius: theme.borderRadius.full,
     top: 8,
     right: 8,
@@ -476,7 +476,7 @@ const styles = StyleSheet.create({
     letterSpacing: 5,
   },
   brandTagline: {
-    color: theme.colors.accent[600],
+    color: theme.colors.text.tertiary,
     fontSize: theme.typography.fontSize.xs,
     letterSpacing: 3,
     marginTop: theme.space.md,
@@ -487,14 +487,14 @@ const styles = StyleSheet.create({
     borderRadius: theme.borderRadius["4xl"],
     padding: theme.space.xl,
     borderWidth: 1,
-    borderColor: theme.colors.border.main,
-    ...theme.shadows.lg,
+    borderColor: theme.colors.border.light,
+    ...theme.shadows.sm,
   },
   headingContainer: {
     marginBottom: theme.space.xl,
   },
   eyebrow: {
-    color: theme.colors.accent[600],
+    color: theme.colors.text.tertiary,
     fontSize: theme.typography.fontSize.xs,
     fontWeight: theme.typography.fontWeight.extrabold,
     letterSpacing: 2,
@@ -552,7 +552,7 @@ const styles = StyleSheet.create({
     marginBottom: theme.space.md,
   },
   forgotText: {
-    color: theme.colors.accent[600],
+    color: theme.colors.text.tertiary,
     fontSize: theme.typography.fontSize.xs,
     fontWeight: theme.typography.fontWeight.extrabold,
     letterSpacing: 0.5,

@@ -122,6 +122,7 @@ export default function MyEnquiries() {
           <View style={styles.backButton} />
         )}
         <View style={styles.header}>
+          <Text style={styles.eyebrow}>Customer activity</Text>
           <Text style={styles.heading}>My Enquiries</Text>
           <Text style={styles.subtitle}>
             Track your property enquiries and their progress.
@@ -191,6 +192,12 @@ export default function MyEnquiries() {
                   <Text style={styles.message} numberOfLines={2}>
                     “{enquiry.customer_message}”
                   </Text>
+                ) : null}
+
+                {enquiry.assigned_broker_name ? (
+                  <View style={styles.divider} />
+                ) : awaiting ? (
+                  <View style={styles.divider} />
                 ) : null}
 
                 {enquiry.assigned_broker_name ? (
@@ -275,11 +282,19 @@ const styles = StyleSheet.create({
   header: {
     flex: 1,
   },
+  eyebrow: {
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+  },
   heading: {
     fontSize: theme.typography.fontSize["3xl"],
     fontWeight: theme.typography.fontWeight.extrabold,
     color: theme.colors.primary[800],
     letterSpacing: -0.5,
+    marginTop: theme.space.xs,
   },
   subtitle: {
     fontSize: theme.typography.fontSize.base,
@@ -289,16 +304,16 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: theme.space.lg,
-    marginTop: theme.space.xl,
+    marginTop: theme.space.lg,
   },
   card: {
     backgroundColor: theme.colors.background.secondary,
-    borderRadius: theme.borderRadius["2xl"],
+    borderRadius: theme.borderRadius["3xl"],
     borderWidth: 1,
     borderColor: theme.colors.border.light,
     padding: theme.space.lg,
     gap: theme.space.sm,
-    ...theme.shadows.xs,
+    ...theme.shadows.sm,
   },
   topRow: {
     flexDirection: "row",
@@ -328,8 +343,13 @@ const styles = StyleSheet.create({
   price: {
     fontSize: theme.typography.fontSize["2xl"],
     fontWeight: theme.typography.fontWeight.extrabold,
-    color: theme.colors.primary[800],
+    color: theme.colors.primary[900],
     letterSpacing: -0.5,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: theme.colors.border.light,
+    marginTop: theme.space.xs,
   },
   message: {
     fontSize: theme.typography.fontSize.sm,

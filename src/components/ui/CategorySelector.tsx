@@ -5,6 +5,7 @@ import {
   View,
   StyleSheet,
   type ViewStyle,
+  type DimensionValue,
 } from 'react-native';
 import { theme } from '../../constants/theme';
 import { Icon, type IconName } from './Icon';
@@ -42,7 +43,7 @@ export function CategorySelector({
   testID,
 }: CategorySelectorProps) {
   const columns = Math.max(1, Math.floor(gridColumns));
-  const tileWidth = `${100 / columns - 2}%`;
+  const tileWidth: DimensionValue = `${100 / columns - 2}%`;
 
   if (variant === 'grid') {
     return (

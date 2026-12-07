@@ -127,12 +127,11 @@ export default function RegisterScreen() {
               accessibilityLabel="Go back"
               hitSlop={10}
             >
-              <Icon name="arrow-back" size="md" color={theme.colors.primary[800]} />
+              <Icon name="arrow-back-outline" size="md" color={theme.colors.primary[600]} />
             </Pressable>
 
             <View style={styles.brandMark}>
               <Text style={styles.brandMarkText}>N</Text>
-              <View style={styles.brandMarkDot} />
             </View>
 
             <Text style={styles.brandName}>NESTORA</Text>
@@ -247,7 +246,7 @@ export default function RegisterScreen() {
 
             <Button
               title={loading ? "Creating account..." : "Create Account"}
-              variant="accent"
+              variant="primary"
               size="lg"
               fullWidth
               onPress={handleRegister}
@@ -297,40 +296,32 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: theme.space.xl,
     top: theme.space.xl,
-    width: 44,
-    height: 44,
-    borderRadius: theme.borderRadius.lg,
+    width: 42,
+    height: 42,
+    borderRadius: theme.borderRadius.full,
     backgroundColor: theme.colors.background.secondary,
     borderWidth: 1,
-    borderColor: theme.colors.border.main,
+    borderColor: theme.colors.border.light,
     alignItems: "center",
     justifyContent: "center",
+    ...theme.shadows.xs,
   },
   brandMark: {
     width: 56,
     height: 56,
     borderWidth: 3,
-    borderColor: theme.colors.accent[600],
+    borderColor: theme.colors.primary[800],
     borderRadius: theme.borderRadius.xl,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: theme.space.md,
     position: "relative",
-    backgroundColor: theme.colors.accent[50],
+    backgroundColor: theme.colors.primary[50],
   },
   brandMarkText: {
-    color: theme.colors.accent[600],
+    color: theme.colors.primary[800],
     fontSize: 32,
     fontWeight: theme.typography.fontWeight.extrabold,
-  },
-  brandMarkDot: {
-    position: "absolute",
-    width: 8,
-    height: 8,
-    backgroundColor: theme.colors.accent[600],
-    borderRadius: theme.borderRadius.full,
-    top: 8,
-    right: 8,
   },
   brandName: {
     color: theme.colors.primary[800],
@@ -339,7 +330,7 @@ const styles = StyleSheet.create({
     letterSpacing: 5,
   },
   tagline: {
-    color: theme.colors.accent[600],
+    color: theme.colors.text.tertiary,
     fontSize: theme.typography.fontSize.xs,
     letterSpacing: 2.5,
     marginTop: theme.space.md,
@@ -350,11 +341,11 @@ const styles = StyleSheet.create({
     borderRadius: theme.borderRadius["3xl"],
     padding: theme.space.xl,
     borderWidth: 1,
-    borderColor: theme.colors.border.main,
-    ...theme.shadows.lg,
+    borderColor: theme.colors.border.light,
+    ...theme.shadows.sm,
   },
   eyebrow: {
-    color: theme.colors.accent[600],
+    color: theme.colors.text.tertiary,
     fontSize: theme.typography.fontSize.xs,
     fontWeight: theme.typography.fontWeight.extrabold,
     letterSpacing: 2,

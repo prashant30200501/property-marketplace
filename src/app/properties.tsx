@@ -138,7 +138,7 @@ export default function PropertiesScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.eyebrow}>NESTORA</Text>
+          <Text style={styles.eyebrow}>Discover</Text>
           <Text style={styles.heading}>Explore properties</Text>
           <Text style={styles.subtitle}>Find a place that feels like home.</Text>
         </View>
@@ -243,17 +243,19 @@ const styles = StyleSheet.create({
     marginBottom: theme.space["2xl"],
   },
   eyebrow: {
-    color: theme.colors.primary[500],
+    color: theme.colors.text.tertiary,
     fontSize: theme.typography.fontSize.xs,
-    fontWeight: theme.typography.fontWeight.extrabold,
-    letterSpacing: 2,
-    marginBottom: theme.space.md,
+    fontWeight: theme.typography.fontWeight.bold,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    marginBottom: theme.space.xs,
   },
   heading: {
     color: theme.colors.primary[800],
     fontSize: theme.typography.fontSize["3xl"],
     fontWeight: theme.typography.fontWeight.extrabold,
-    lineHeight: theme.typography.fontSize["3xl"] * 1.2,
+    letterSpacing: -0.6,
+    lineHeight: theme.typography.fontSize["3xl"] * 1.15,
   },
   subtitle: {
     color: theme.colors.text.tertiary,
@@ -269,13 +271,14 @@ const styles = StyleSheet.create({
   resultsHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
+    alignItems: "flex-end",
     marginBottom: theme.space.lg,
   },
   resultsTitle: {
     color: theme.colors.text.primary,
-    fontSize: theme.typography.fontSize.lg,
+    fontSize: theme.typography.fontSize.xl,
     fontWeight: theme.typography.fontWeight.extrabold,
+    letterSpacing: -0.2,
   },
   resultCount: {
     color: theme.colors.text.tertiary,

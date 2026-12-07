@@ -210,10 +210,20 @@ export default function PropertyDetailsScreen() {
             </View>
           )}
 
-          <View style={styles.heroBadge}>
-            <Badge variant="accent" size="sm">
-              {propertyType}
-            </Badge>
+          <View style={styles.heroTopRow}>
+            <View style={styles.heroPill}>
+              <Text style={styles.heroPillText}>{propertyType}</Text>
+            </View>
+            <View style={styles.heroPill}>
+              <Icon name="camera-outline" size="xs" color={theme.colors.text.inverse} />
+              <Text style={styles.heroPillText}>
+                {photoUrls.length > 0 ? photoUrls.length : "Photos"}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.priceChip}>
+            <Text style={styles.priceOnPhoto}>{price}</Text>
           </View>
         </View>
 
@@ -245,31 +255,36 @@ export default function PropertyDetailsScreen() {
 
         {/* Details */}
         <View style={styles.detailsCard}>
-          <Badge
-            variant={property.status === "available" ? "status-available" : "status-pending"}
-            size="sm"
-            dot
-          >
-            {property.status === "available" ? "Available" : property.status}
-          </Badge>
-
-          <Text style={styles.price}>{price}</Text>
-
-          <Text style={styles.title}>{property.title}</Text>
-
-          <View style={styles.locationRow}>
-            <Icon name="pin-outline" size="sm" color={theme.colors.text.tertiary} />
-            <Text style={styles.location}>{property.address}</Text>
+          <View style={styles.detailsHeader}>
+            <Text style={styles.title}>{property.title}</Text>
+            <View style={styles.locationRow}>
+              <Icon name="pin-outline" size="sm" color={theme.colors.text.tertiary} />
+              <Text style={styles.location}>{property.address}</Text>
+            </View>
           </View>
 
-          <View style={styles.metaRow}>
-            <View style={styles.metaItem}>
-              <Icon name={typeIcon} size="sm" color={theme.colors.primary[600]} />
-              <Text style={styles.metaText}>{propertyType}</Text>
+          <View style={styles.factsGrid}>
+            <View style={styles.factItem}>
+              <Icon name={typeIcon} size="md" color={theme.colors.primary[700]} />
+              <Text style={styles.factValue}>{propertyType}</Text>
+              <Text style={styles.factLabel}>Type</Text>
             </View>
-            <View style={styles.metaItem}>
-              <Icon name="construct-outline" size="sm" color={theme.colors.text.tertiary} />
-              <Text style={styles.metaText}>PIN {property.pincode}</Text>
+            <View style={styles.factDivider} />
+            <View style={styles.factItem}>
+              <Icon name="construct-outline" size="md" color={theme.colors.text.tertiary} />
+              <Text style={styles.factValue}>{property.pincode}</Text>
+              <Text style={styles.factLabel}>PIN code</Text>
+            </View>
+            <View style={styles.factDivider} />
+            <View style={styles.factItem}>
+              <Badge
+                variant={property.status === "available" ? "status-available" : "status-pending"}
+                size="sm"
+                dot
+              >
+                {property.status === "available" ? "Available" : property.status}
+              </Badge>
+              <Text style={styles.factLabel}>Status</Text>
             </View>
           </View>
 
@@ -374,6 +389,9 @@ export default function PropertyDetailsScreen() {
   );
 }
 
+const chipBg = "rgba(17, 10, 46, 0.82)";
+const pillBg = "rgba(17, 10, 46, 0.55)";
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -433,10 +451,46 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  heroBadge: {
+  heroTopRow: {
     position: "absolute",
     top: theme.space.md,
     left: theme.space.md,
+    right: theme.space.md,
+    flexDirection: "row",
+    justifyContent: "flex-start",
+    alignItems: "center",
+    gap: theme.space.sm,
+  },
+  heroPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.xs,
+    backgroundColor: pillBg,
+    borderRadius: theme.borderRadius.pill,
+    paddingHorizontal: theme.space.md,
+    paddingVertical: theme.space.xs + 2,
+    overflow: "hidden",
+  },
+  heroPillText: {
+    color: theme.colors.text.inverse,
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
+    letterSpacing: 0.3,
+  },
+  priceChip: {
+    position: "absolute",
+    bottom: theme.space.md,
+    left: theme.space.md,
+    backgroundColor: chipBg,
+    borderRadius: theme.borderRadius.pill,
+    paddingHorizontal: theme.space.lg,
+    paddingVertical: theme.space.sm,
+  },
+  priceOnPhoto: {
+    color: theme.colors.text.inverse,
+    fontSize: theme.typography.fontSize.xl,
+    fontWeight: theme.typography.fontWeight.extrabold,
+    letterSpacing: -0.4,
   },
   photoStrip: {
     marginBottom: theme.space.lg,
@@ -461,47 +515,60 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.border.light,
     padding: theme.space.xl,
-    gap: theme.space.sm,
     ...theme.shadows.xs,
   },
-  price: {
-    color: theme.colors.primary[800],
-    fontSize: theme.typography.fontSize["2xl"],
-    fontWeight: theme.typography.fontWeight.extrabold,
-    letterSpacing: -0.5,
-    marginTop: theme.space.xs,
+  detailsHeader: {
+    gap: theme.space.sm,
+    marginBottom: theme.space.lg,
   },
   title: {
     color: theme.colors.text.primary,
     fontSize: theme.typography.fontSize.xl,
-    fontWeight: theme.typography.fontWeight.bold,
-    marginTop: 2,
+    fontWeight: theme.typography.fontWeight.extrabold,
+    letterSpacing: -0.3,
+    lineHeight: theme.typography.fontSize.xl * 1.25,
   },
   locationRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: theme.space.xs,
-    marginTop: theme.space.sm,
   },
   location: {
     color: theme.colors.text.tertiary,
     fontSize: theme.typography.fontSize.base,
     flex: 1,
   },
-  metaRow: {
-    flexDirection: "row",
-    gap: theme.space.lg,
-    marginTop: theme.space.xs,
-  },
-  metaItem: {
+  factsGrid: {
     flexDirection: "row",
     alignItems: "center",
+    backgroundColor: theme.colors.primary[50],
+    borderRadius: theme.borderRadius.xl,
+    paddingHorizontal: theme.space.lg,
+    paddingVertical: theme.space.md,
+    marginBottom: theme.space.lg,
+  },
+  factItem: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
     gap: theme.space.xs,
   },
-  metaText: {
-    color: theme.colors.text.secondary,
+  factDivider: {
+    width: 1,
+    height: 40,
+    backgroundColor: theme.colors.border.light,
+  },
+  factValue: {
+    color: theme.colors.text.primary,
     fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.bold,
+  },
+  factLabel: {
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.xs,
     fontWeight: theme.typography.fontWeight.semibold,
+    textTransform: "uppercase",
+    letterSpacing: 0.4,
   },
   divider: {
     height: 1,

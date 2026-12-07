@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.xs,
     fontWeight: theme.typography.fontWeight.extrabold,
     letterSpacing: 2,
-    color: theme.colors.accent[600],
+    color: theme.colors.text.tertiary,
     marginBottom: theme.space.md,
   },
   heading: {

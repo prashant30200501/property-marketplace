@@ -135,6 +135,7 @@ export default function BrokerEnquiriesScreen() {
         <Text style={styles.backText}>Broker Dashboard</Text>
       </TouchableOpacity>
 
+      <Text style={styles.eyebrow}>Broker activity</Text>
       <Text style={styles.heading}>Customer Enquiries</Text>
       <Text style={styles.subtitle}>
         Manage interested customers and follow up on their property enquiries.
@@ -315,6 +316,14 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.sm,
     fontWeight: theme.typography.fontWeight.semibold,
   },
+  eyebrow: {
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    color: theme.colors.text.tertiary,
+    marginBottom: theme.space.xs,
+  },
   heading: {
     fontSize: theme.typography.fontSize["3xl"],
     fontWeight: theme.typography.fontWeight.extrabold,
@@ -368,12 +377,12 @@ const styles = StyleSheet.create({
   count: { fontSize: theme.typography.fontSize.xs, color: theme.colors.text.tertiary },
   card: {
     backgroundColor: theme.colors.background.secondary,
-    borderRadius: theme.borderRadius["2xl"],
+    borderRadius: theme.borderRadius["3xl"],
     padding: theme.space.lg,
     borderWidth: 1,
     borderColor: theme.colors.border.light,
     marginBottom: theme.space.lg,
-    ...theme.shadows.xs,
+    ...theme.shadows.sm,
   },
   cardNew: {
     borderColor: theme.colors.accent[300],
@@ -459,7 +468,7 @@ const styles = StyleSheet.create({
   },
   stateCard: {
     backgroundColor: theme.colors.background.secondary,
-    borderRadius: theme.borderRadius["2xl"],
+    borderRadius: theme.borderRadius["3xl"],
     padding: theme.space["3xl"],
     alignItems: "center",
     borderWidth: 1,

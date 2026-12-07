@@ -72,11 +72,14 @@ export function PropertyCardSkeleton({ variant = 'vertical' }: { variant?: 'vert
   if (variant === 'horizontal') {
     return (
       <View style={styles.cardHorizontal}>
-        <Skeleton width={120} height={96} borderRadius={theme.borderRadius.xl} />
+        <Skeleton width={116} height={108} borderRadius={theme.borderRadius['2xl']} />
         <View style={skeletonColumn}>
-          <Skeleton width="40%" height={18} />
-          <Skeleton width="80%" height={14} style={{ marginTop: theme.space.sm }} />
-          <Skeleton width="60%" height={12} style={{ marginTop: theme.space.sm }} />
+          <View style={styles.skeletonRow}>
+            <Skeleton width="45%" height={20} />
+            <Skeleton width="20%" height={10} style={{ marginTop: 4 }} />
+          </View>
+          <Skeleton width="80%" height={15} style={{ marginTop: theme.space.md }} />
+          <Skeleton width="55%" height={11} style={{ marginTop: theme.space.xs }} />
         </View>
       </View>
     );
@@ -85,9 +88,9 @@ export function PropertyCardSkeleton({ variant = 'vertical' }: { variant?: 'vert
   if (variant === 'compact') {
     return (
       <View style={styles.cardCompact}>
-        <Skeleton width={80} height={80} borderRadius={theme.borderRadius.xl} />
+        <Skeleton width={84} height={84} borderRadius={theme.borderRadius['2xl']} />
         <View style={skeletonColumn}>
-          <Skeleton width="70%" height={13} />
+          <Skeleton width="70%" height={14} />
           <Skeleton width="50%" height={11} style={{ marginTop: theme.space.xs }} />
         </View>
       </View>
@@ -96,11 +99,14 @@ export function PropertyCardSkeleton({ variant = 'vertical' }: { variant?: 'vert
 
   return (
     <View style={styles.cardVertical}>
-      <Skeleton width="100%" height={190} borderRadius={theme.borderRadius['2xl']} />
-      <View style={[skeletonColumn, { paddingTop: theme.space.lg }]}>
-        <Skeleton width="45%" height={22} />
-        <Skeleton width="75%" height={15} style={{ marginTop: theme.space.sm }} />
-        <Skeleton width="55%" height={13} style={{ marginTop: theme.space.sm }} />
+      <Skeleton width="100%" height={210} borderRadius={theme.borderRadius['3xl']} />
+      <View style={[skeletonColumn, { padding: theme.space.lg }]}>
+        <Skeleton width="75%" height={17} />
+        <Skeleton width="50%" height={12} style={{ marginTop: theme.space.xs }} />
+        <View style={styles.skeletonRow} >
+          <Skeleton width="30%" height={22} style={{ marginTop: theme.space.lg }} />
+          <Skeleton width="25%" height={12} style={{ marginTop: 8 }} />
+        </View>
       </View>
     </View>
   );
@@ -112,9 +118,14 @@ const styles = StyleSheet.create({
   block: {
     backgroundColor: blockColor,
   },
+  skeletonRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
   cardVertical: {
     backgroundColor: theme.colors.background.secondary,
-    borderRadius: theme.borderRadius['2xl'],
+    borderRadius: theme.borderRadius['3xl'],
     borderWidth: 1,
     borderColor: theme.colors.border.light,
     overflow: 'hidden',
@@ -123,7 +134,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: theme.space.lg,
     backgroundColor: theme.colors.background.secondary,
-    borderRadius: theme.borderRadius['2xl'],
+    borderRadius: theme.borderRadius['3xl'],
     borderWidth: 1,
     borderColor: theme.colors.border.light,
     padding: theme.space.md,
@@ -133,7 +144,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: theme.space.md,
     backgroundColor: theme.colors.background.secondary,
-    borderRadius: theme.borderRadius['2xl'],
+    borderRadius: theme.borderRadius['3xl'],
     borderWidth: 1,
     borderColor: theme.colors.border.light,
     padding: theme.space.md,

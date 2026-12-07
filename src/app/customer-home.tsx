@@ -16,7 +16,6 @@ import { PropertyCard, type PropertyData } from "../components/ui/PropertyCard";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import {
-  Badge,
   EmptyState,
   ErrorState,
   Icon,
@@ -185,13 +184,16 @@ export default function CustomerHomeScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <View>
-            <Text style={styles.brand}>NESTORA</Text>
-            <Text style={styles.tagline}>Find your place.</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.eyebrow}>WELCOME BACK</Text>
+            <Text style={styles.brand}>Find your place</Text>
           </View>
 
           <Pressable
-            style={styles.avatar}
+            style={({ pressed }) => [
+              styles.avatar,
+              pressed && styles.avatarPressed,
+            ]}
             onPress={() => router.push("/customer/account")}
             accessibilityLabel="Open account"
             hitSlop={8}
@@ -237,14 +239,17 @@ export default function CustomerHomeScreen() {
             <Icon name="pin-outline" size="md" color={theme.colors.primary[800]} />
           </View>
           <View style={styles.locationText}>
-            <Text style={styles.locationLabel}>Your location</Text>
+            <Text style={styles.locationLabel}>Search area</Text>
             <Text style={styles.locationValue}>
               {pincode ? `PIN code ${pincode}` : "Set your PIN code"}
             </Text>
           </View>
-          <Badge variant="outline" size="sm">
-            {pincode ? "Change" : "Set"}
-          </Badge>
+          <View style={styles.locationAction}>
+            <Text style={styles.locationActionText}>
+              {pincode ? "Change" : "Set"}
+            </Text>
+            <Icon name="chevron-forward-outline" size="sm" color={theme.colors.text.tertiary} />
+          </View>
         </Pressable>
 
         {/* Section header with saved toggle */}
@@ -383,15 +388,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: theme.space.lg,
   },
+  eyebrow: {
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+  },
   brand: {
     color: theme.colors.primary[800],
-    fontSize: theme.typography.fontSize["3xl"],
+    fontSize: theme.typography.fontSize["2xl"],
     fontWeight: theme.typography.fontWeight.extrabold,
-    letterSpacing: 2,
-  },
-  tagline: {
-    color: theme.colors.text.tertiary,
-    fontSize: theme.typography.fontSize.sm,
+    letterSpacing: -0.4,
     marginTop: theme.space.xs,
   },
   avatar: {
@@ -401,6 +409,10 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primary[100],
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
+  },
+  avatarPressed: {
+    opacity: 0.7,
   },
   search: {
     marginBottom: theme.space.lg,
@@ -415,18 +427,18 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: theme.colors.background.secondary,
-    borderRadius: theme.borderRadius.xl,
+    borderRadius: theme.borderRadius["2xl"],
     borderWidth: 1,
-    borderColor: theme.colors.border.main,
+    borderColor: theme.colors.border.light,
     padding: theme.space.md,
     marginBottom: theme.space.xl,
     gap: theme.space.md,
     ...theme.shadows.xs,
   },
   locationIconWrapper: {
-    width: 40,
-    height: 40,
-    borderRadius: theme.borderRadius.lg,
+    width: 44,
+    height: 44,
+    borderRadius: theme.borderRadius.xl,
     backgroundColor: theme.colors.primary[50],
     alignItems: "center",
     justifyContent: "center",
@@ -445,6 +457,16 @@ const styles = StyleSheet.create({
     fontWeight: theme.typography.fontWeight.bold,
     marginTop: 2,
   },
+  locationAction: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+  },
+  locationActionText: {
+    color: theme.colors.text.link,
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.bold,
+  },
   sectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -453,8 +475,9 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: theme.colors.text.primary,
-    fontSize: theme.typography.fontSize["2xl"],
+    fontSize: theme.typography.fontSize.xl,
     fontWeight: theme.typography.fontWeight.extrabold,
+    letterSpacing: -0.2,
   },
   sectionSubtitle: {
     color: theme.colors.text.tertiary,
@@ -468,13 +491,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.md,
     paddingVertical: theme.space.sm,
     borderRadius: theme.borderRadius.pill,
-    backgroundColor: theme.colors.neutral[100],
+    backgroundColor: theme.colors.background.secondary,
     borderWidth: 1,
     borderColor: theme.colors.border.main,
   },
   filterToggleActive: {
     backgroundColor: theme.colors.primary[50],
-    borderColor: theme.colors.primary[800],
+    borderColor: theme.colors.primary[300],
   },
   filterToggleText: {
     color: theme.colors.text.secondary,

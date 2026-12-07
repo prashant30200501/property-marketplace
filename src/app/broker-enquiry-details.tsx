@@ -220,6 +220,7 @@ export default function BrokerEnquiryDetailsScreen() {
         </Badge>
       </View>
 
+      <Text style={styles.eyebrow}>Broker activity</Text>
       <Text style={styles.heading}>Enquiry Details</Text>
       <Text style={styles.reference}>{enquiry.id}</Text>
 
@@ -353,10 +354,18 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.sm,
     fontWeight: theme.typography.fontWeight.semibold,
   },
+  eyebrow: {
+    color: theme.colors.text.tertiary,
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+  },
   heading: {
     fontSize: theme.typography.fontSize["2xl"],
     fontWeight: theme.typography.fontWeight.extrabold,
     color: theme.colors.primary[800],
+    marginTop: theme.space.xs,
     marginBottom: theme.space.xs,
   },
   reference: {

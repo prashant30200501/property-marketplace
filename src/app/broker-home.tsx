@@ -121,6 +121,7 @@ export default function BrokerHomeScreen() {
         {/* Header */}
         <View style={styles.header}>
           <View>
+            <Text style={styles.eyebrow}>Your workspace</Text>
             <Text style={styles.greeting}>Broker Dashboard</Text>
             <Text style={styles.subtitle}>Manage your properties with ease.</Text>
           </View>
@@ -207,7 +208,7 @@ export default function BrokerHomeScreen() {
 
           <Button
             title="+ Add Property"
-            variant="accent"
+            variant="primary"
             size="lg"
             fullWidth
             onPress={() => router.push("/add-property")}
@@ -257,7 +258,7 @@ export default function BrokerHomeScreen() {
           </View>
         )}
 
-        <Text style={styles.footer}>Your business. Your properties. Nestora&apos;</Text>
+        <Text style={styles.footer}>Your business. Your properties. Nestora.</Text>
       </ScrollView>
     </View>
   );
@@ -287,6 +288,14 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.sm,
     color: theme.colors.text.tertiary,
     marginTop: theme.space.xs,
+  },
+  eyebrow: {
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    color: theme.colors.text.tertiary,
+    marginBottom: theme.space.xs,
   },
   profileButton: {
     width: 44,
@@ -342,6 +351,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     padding: theme.space.lg,
     gap: theme.space.md,
+    backgroundColor: theme.colors.background.secondary,
+    borderRadius: theme.borderRadius["3xl"],
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
+    ...theme.shadows.sm,
   },
   actionIconContainer: {
     width: 48,

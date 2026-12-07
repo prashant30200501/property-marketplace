@@ -259,12 +259,14 @@ export default function BrokerKycScreen() {
       <View style={styles.header}>
         <Pressable
           onPress={() => router.back()}
-          style={styles.backButton}
+          style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+          hitSlop={8}
         >
           <Icon name="arrow-back-outline" size="lg" color={theme.colors.primary[600]} />
         </Pressable>
 
         <View>
+          <Text style={styles.eyebrow}>Broker verification</Text>
           <Text style={styles.headerTitle}>Broker KYC</Text>
           <Text style={styles.headerSubtitle}>
             Verify your Nestora business
@@ -272,7 +274,7 @@ export default function BrokerKycScreen() {
         </View>
       </View>
 
-      <Card variant="outlined" style={styles.introCard}>
+      <Card style={styles.introCard}>
         <View style={styles.introRow}>
           <View style={styles.introIconCircle}>
             <Icon name="lock-closed-outline" size="xl" color={theme.colors.primary[600]} />
@@ -370,7 +372,7 @@ export default function BrokerKycScreen() {
         )}
       </Card>
 
-      <Card variant="filled" style={styles.noticeCard}>
+      <Card style={styles.noticeCard}>
         <View style={styles.noticeRow}>
           <View style={styles.noticeIconCircle}>
             <Icon name="information-circle-outline" size="md" color={theme.colors.info.main} />
@@ -481,19 +483,35 @@ const styles = StyleSheet.create({
   },
 
   backButton: {
-    width: 44,
-    height: 44,
+    width: 42,
+    height: 42,
     borderRadius: theme.borderRadius.full,
-    backgroundColor: theme.colors.background.tertiary,
+    backgroundColor: theme.colors.background.secondary,
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
     alignItems: "center",
     justifyContent: "center",
     marginRight: theme.space.md,
+    ...theme.shadows.xs,
+  },
+
+  pressed: {
+    opacity: 0.82,
+  },
+
+  eyebrow: {
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    color: theme.colors.text.tertiary,
   },
 
   headerTitle: {
     fontSize: theme.typography.fontSize["3xl"],
     fontWeight: theme.typography.fontWeight.extrabold,
     color: theme.colors.primary[800],
+    letterSpacing: -0.5,
   },
 
   headerSubtitle: {
@@ -503,7 +521,9 @@ const styles = StyleSheet.create({
   },
 
   introCard: {
+    borderColor: theme.colors.border.light,
     marginBottom: theme.space["2xl"],
+    ...theme.shadows.sm,
   },
 
   introRow: {
@@ -546,11 +566,15 @@ const styles = StyleSheet.create({
   },
 
   formCard: {
+    borderColor: theme.colors.border.light,
     marginBottom: theme.space["2xl"],
+    ...theme.shadows.sm,
   },
 
   locationCard: {
+    borderColor: theme.colors.border.light,
     marginBottom: theme.space["2xl"],
+    ...theme.shadows.sm,
   },
 
   locationTitle: {
@@ -591,6 +615,9 @@ const styles = StyleSheet.create({
   },
 
   noticeCard: {
+    backgroundColor: theme.colors.info.light,
+    borderColor: theme.colors.info.light,
+    borderRadius: theme.borderRadius["3xl"],
     marginBottom: theme.space.lg,
   },
 
@@ -651,7 +678,7 @@ function DocumentCard({
   const isUploaded = Boolean(uri) || alreadyUploaded;
 
   return (
-    <Card variant="outlined" style={documentStyles.documentCard}>
+    <Card style={documentStyles.documentCard}>
       <View style={documentStyles.documentRow}>
         <View style={documentStyles.documentInfo}>
           <View style={documentStyles.documentTitleRow}>
@@ -713,7 +740,9 @@ function DocumentCard({
 
 const documentStyles = StyleSheet.create({
   documentCard: {
+    borderColor: theme.colors.border.light,
     marginBottom: theme.space.md,
+    ...theme.shadows.sm,
   },
 
   documentRow: {

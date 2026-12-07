@@ -4,6 +4,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import { getProperties, updateProperty } from "../services/api";
 import { theme } from "../constants/theme";
 import { Button } from "../components/ui/Button";
+import { Icon } from "../components/ui/Icon";
 import { Input } from "../components/ui/Input";
 import { Card } from "../components/ui/Card";
 import { PropertyCardSkeleton } from "../components/ui/Skeletons";
@@ -177,7 +178,7 @@ export default function EditPropertyScreen() {
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.eyebrow}>NESTORA</Text>
+          <Text style={styles.eyebrow}>Manage listing</Text>
           <Text style={styles.heading}>Edit Property</Text>
           <Text style={styles.subtitle}>
             Update your property listing.
@@ -185,10 +186,11 @@ export default function EditPropertyScreen() {
         </View>
 
         <Pressable
-          style={styles.backButton}
+          style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
           onPress={() => router.back()}
+          hitSlop={theme.space.sm}
         >
-          <Text style={styles.backButtonText}>Back</Text>
+          <Icon name="arrow-back-outline" size="md" color={theme.colors.primary[600]} />
         </Pressable>
       </View>
 
@@ -280,7 +282,7 @@ export default function EditPropertyScreen() {
         {/* Save */}
         <Button
           title={saving ? "Saving changes..." : "Save Changes"}
-          variant="accent"
+          variant="primary"
           size="lg"
           fullWidth
           onPress={handleSave}
@@ -340,9 +342,10 @@ const styles = StyleSheet.create({
 
   eyebrow: {
     fontSize: theme.typography.fontSize.xs,
-    fontWeight: theme.typography.fontWeight.extrabold,
-    letterSpacing: theme.typography.letterSpacing.wider,
-    color: theme.colors.accent[600],
+    fontWeight: theme.typography.fontWeight.bold,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    color: theme.colors.text.tertiary,
     marginBottom: theme.space.xs,
   },
 
@@ -350,6 +353,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize["3xl"],
     fontWeight: theme.typography.fontWeight.extrabold,
     color: theme.colors.primary[800],
+    letterSpacing: -0.5,
   },
 
   subtitle: {
@@ -359,18 +363,19 @@ const styles = StyleSheet.create({
   },
 
   backButton: {
-    backgroundColor: theme.colors.background.tertiary,
-    paddingVertical: theme.space.md,
-    paddingHorizontal: theme.space.lg,
-    borderRadius: theme.borderRadius.lg,
+    width: 42,
+    height: 42,
+    borderRadius: theme.borderRadius.full,
+    backgroundColor: theme.colors.background.secondary,
     borderWidth: 1,
-    borderColor: theme.colors.border.main,
+    borderColor: theme.colors.border.light,
+    alignItems: "center",
+    justifyContent: "center",
+    ...theme.shadows.xs,
   },
 
-  backButtonText: {
-    color: theme.colors.primary[800],
-    fontSize: theme.typography.fontSize.sm,
-    fontWeight: theme.typography.fontWeight.bold,
+  pressed: {
+    opacity: 0.82,
   },
 
   card: {

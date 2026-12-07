@@ -68,6 +68,7 @@ export default function AdminEnquiriesScreen() {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
+      <Text style={styles.eyebrow}>Admin console</Text>
       <Text style={styles.heading}>Enquiry Dashboard</Text>
       <Text style={styles.subtitle}>
         Monitor all customer enquiries across brokers in real-time.
@@ -204,6 +205,15 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize["3xl"],
     fontWeight: theme.typography.fontWeight.extrabold,
     color: theme.colors.primary[800],
+    letterSpacing: -0.5,
+    marginBottom: theme.space.xs,
+  },
+  eyebrow: {
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    color: theme.colors.text.tertiary,
     marginBottom: theme.space.xs,
   },
   subtitle: {
@@ -249,12 +259,12 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: theme.colors.background.secondary,
-    borderRadius: theme.borderRadius["2xl"],
+    borderRadius: theme.borderRadius["3xl"],
     padding: theme.space.lg,
     borderWidth: 1,
     borderColor: theme.colors.border.light,
     marginBottom: theme.space.lg,
-    ...theme.shadows.xs,
+    ...theme.shadows.sm,
   },
   cardTop: {
     flexDirection: "row",

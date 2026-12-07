@@ -89,8 +89,11 @@ export default function EnquiryConfirmation() {
         />
       </View>
 
+      <Text style={styles.eyebrow}>
+        {confirmed ? "Confirmation" : "Step 2 of 2"}
+      </Text>
       <Text style={styles.heading}>
-        {confirmed ? "Enquiry Submitted!" : "Confirm Your Enquiry"}
+        {confirmed ? "Enquiry Submitted" : "Confirm Your Enquiry"}
       </Text>
 
       <Text style={styles.subtitle}>
@@ -118,7 +121,7 @@ export default function EnquiryConfirmation() {
           "A suitable broker will be assigned after review.",
         ] as const).map((line) => (
           <View key={line} style={styles.infoRow}>
-            <Icon name="ellipse" size="xs" color={theme.colors.accent[600]} />
+            <Icon name="ellipse" size="xs" color={theme.colors.info.main} />
             <Text style={styles.infoText}>{line}</Text>
           </View>
         ))}
@@ -201,6 +204,15 @@ const styles = StyleSheet.create({
   confirmedIconContainer: {
     backgroundColor: theme.colors.success.light,
   },
+  eyebrow: {
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    color: theme.colors.text.tertiary,
+    textAlign: "center",
+    marginBottom: theme.space.xs,
+  },
   heading: {
     fontSize: theme.typography.fontSize["3xl"],
     fontWeight: theme.typography.fontWeight.extrabold,
@@ -218,19 +230,20 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: theme.colors.background.secondary,
-    borderRadius: theme.borderRadius["2xl"],
+    borderRadius: theme.borderRadius["3xl"],
     padding: theme.space.xl,
     borderWidth: 1,
     borderColor: theme.colors.border.light,
     gap: theme.space.sm,
     marginBottom: theme.space.xl,
-    ...theme.shadows.xs,
+    ...theme.shadows.sm,
   },
   cardLabel: {
     fontSize: theme.typography.fontSize.xs,
-    fontWeight: theme.typography.fontWeight.extrabold,
-    letterSpacing: 2,
-    color: theme.colors.accent[600],
+    fontWeight: theme.typography.fontWeight.bold,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    color: theme.colors.text.tertiary,
     marginBottom: theme.space.xs,
   },
   propertyTitle: {
@@ -252,18 +265,22 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize["2xl"],
     fontWeight: theme.typography.fontWeight.extrabold,
     letterSpacing: -0.5,
-    color: theme.colors.primary[800],
+    color: theme.colors.primary[900],
     marginTop: 2,
   },
   reference: {
     fontSize: theme.typography.fontSize.sm,
     color: theme.colors.text.quaternary,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border.light,
+    paddingTop: theme.space.sm,
+    marginTop: theme.space.sm,
   },
   infoBox: {
-    backgroundColor: theme.colors.accent[50],
-    borderRadius: theme.borderRadius.xl,
+    backgroundColor: theme.colors.info.light,
+    borderRadius: theme.borderRadius["3xl"],
     borderWidth: 1,
-    borderColor: theme.colors.accent[100],
+    borderColor: theme.colors.info.light,
     padding: theme.space.lg,
     marginBottom: theme.space["2xl"],
     gap: theme.space.sm,

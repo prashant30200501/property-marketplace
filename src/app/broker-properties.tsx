@@ -137,7 +137,7 @@ export default function BrokerPropertiesScreen() {
         </Pressable>
 
         <View style={styles.headerText}>
-          <Text style={styles.eyebrow}>NESTORA</Text>
+          <Text style={styles.eyebrow}>Your portfolio</Text>
           <Text style={styles.title}>My Properties</Text>
           <Text style={styles.subtitle}>
             Manage the properties you have listed.
@@ -184,6 +184,7 @@ export default function BrokerPropertiesScreen() {
             style={{ marginBottom: theme.space.md }}
           />
 
+          <View style={styles.list}>
           {properties.map((property) => (
             <Pressable
               key={property.id}
@@ -242,8 +243,9 @@ export default function BrokerPropertiesScreen() {
                   color={theme.colors.text.quaternary}
                 />
               </View>
-            </Pressable>
+              </Pressable>
           ))}
+          </View>
         </View>
       )}
 
@@ -294,8 +296,11 @@ const styles = StyleSheet.create({
   },
 
   eyebrow: {
-    ...theme.typography.styles.overline,
-    color: theme.colors.accent[600],
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    color: theme.colors.text.tertiary,
   },
 
   title: {
@@ -353,6 +358,10 @@ const styles = StyleSheet.create({
     gap: theme.space.md,
   },
 
+  list: {
+    gap: theme.space.lg,
+  },
+
   loadingText: {
     fontSize: theme.typography.fontSize.sm,
     color: theme.colors.text.tertiary,
@@ -362,12 +371,11 @@ const styles = StyleSheet.create({
 
   propertyCard: {
     backgroundColor: theme.colors.background.secondary,
-    borderRadius: theme.borderRadius["2xl"],
+    borderRadius: theme.borderRadius["3xl"],
     borderWidth: 1,
     borderColor: theme.colors.border.light,
     padding: theme.space.lg,
-    marginBottom: theme.space.lg,
-    ...theme.shadows.xs,
+    ...theme.shadows.sm,
   },
 
   cardPressed: {

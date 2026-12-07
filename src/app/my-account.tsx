@@ -117,6 +117,7 @@ export default function MyAccountScreen() {
         </Pressable>
 
         <View style={styles.headerText}>
+          <Text style={styles.eyebrow}>Your account</Text>
           <Text style={styles.heading}>My Account</Text>
           <Text style={styles.subtitle}>
             Your Nestora profile and preferences
@@ -192,7 +193,7 @@ export default function MyAccountScreen() {
               {account?.email || "Email not available"}
             </Text>
 
-            <Badge variant="accent" size="sm">
+            <Badge variant="default" size="sm">
               {(account?.role || "customer").toUpperCase()}
             </Badge>
           </Card>
@@ -237,7 +238,7 @@ export default function MyAccountScreen() {
               <Icon
                 name="lock-closed-outline"
                 size="md"
-                color={theme.colors.accent[600]}
+                color={theme.colors.info.main}
               />
               <Text style={styles.noticeTitle}>
                 Your account security
@@ -305,18 +306,27 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: theme.borderRadius.lg,
+    width: 42,
+    height: 42,
+    borderRadius: theme.borderRadius.full,
     backgroundColor: theme.colors.background.secondary,
     borderWidth: 1,
-    borderColor: theme.colors.border.main,
+    borderColor: theme.colors.border.light,
     alignItems: "center",
     justifyContent: "center",
     marginRight: theme.space.md,
+    ...theme.shadows.xs,
   },
   headerText: {
     flex: 1,
+  },
+  eyebrow: {
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    color: theme.colors.text.tertiary,
+    marginBottom: theme.space.xs,
   },
   heading: {
     fontSize: theme.typography.fontSize["3xl"],
@@ -399,10 +409,10 @@ const styles = StyleSheet.create({
     color: theme.colors.text.primary,
   },
   notice: {
-    backgroundColor: theme.colors.accent[50],
-    borderRadius: theme.borderRadius["2xl"],
+    backgroundColor: theme.colors.info.light,
+    borderRadius: theme.borderRadius["3xl"],
     borderWidth: 1,
-    borderColor: theme.colors.accent[100],
+    borderColor: theme.colors.info.light,
     padding: theme.space.lg,
     gap: theme.space.sm,
   },

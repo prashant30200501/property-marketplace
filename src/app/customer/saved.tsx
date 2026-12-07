@@ -185,7 +185,7 @@ export default function SavedScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.colors.background.primary },
   content: { padding: theme.space.xl, paddingBottom: theme.space["3xl"] },
-  header: { marginBottom: theme.space.xl },
+  header: { marginBottom: theme.space.lg },
   eyebrow: {
     color: theme.colors.text.tertiary,
     fontSize: theme.typography.fontSize.xs,
@@ -203,13 +203,13 @@ const styles = StyleSheet.create({
   subtitle: {
     color: theme.colors.text.tertiary,
     fontSize: theme.typography.fontSize.sm,
-    marginTop: theme.space.xs,
+    marginTop: theme.space.sm,
   },
   list: {
     gap: theme.space.lg,
   },
   cardWrap: {
-    gap: 0,
+    gap: theme.space.sm,
   },
   removeButton: {
     borderRadius: theme.borderRadius.lg,
